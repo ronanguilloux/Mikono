@@ -7,13 +7,27 @@
 # To list all registered routes, run the following command:
 #   bin/console debug:router
 
-controllers:
-    resource: routing.controllers
+# The Volunteer Manager's screens, all under /admin; the root belongs to the
+# volunteer portal (ADR 0053). A staff controller goes in src/Controller/Admin/
+# and gets the prefix from here; RouteSmokeTest fails on one left outside.
+# Route names carry no prefix, so path() calls never change.
+admin:
+    resource: ../src/Controller/Admin/
+    type: attribute
+    prefix: /admin
+    # The staff home screen is /admin, not /admin/.
+    trailing_slash_on_root: false
 
-# The bare /reports has no page: each report is an item of the nav's Reports
-# menu. A stale link or a hand-typed URL lands on the home screen.
+# The volunteer portal, the read-only API and the OAuth discovery documents.
+# A top-level glob, so it never picks up src/Controller/Admin/ a second time.
+public:
+    resource: ../src/Controller/*Controller.php
+    type: attribute
+
+# The bare /admin/reports has no page: each report is an item of the nav's
+# Reports menu. A stale link or a hand-typed URL lands on the home screen.
 reports_redirect:
-    path: /reports
+    path: /admin/reports
     controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController
     methods: [GET]
     defaults:

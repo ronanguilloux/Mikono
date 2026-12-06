@@ -29,10 +29,10 @@ final class ProjectControllerTest extends WebTestCase
         ProjectFactory::createOne(['name' => 'Zion Academy']);
         $client->loginUser(UserFactory::createOne());
 
-        $sorted = self::exportedRows($client, '/projects/export.csv?sort=name&direction=desc');
+        $sorted = self::exportedRows($client, '/admin/projects/export.csv?sort=name&direction=desc');
         self::assertSame(['Zion Academy', 'Bright Achievers'], array_column($sorted, 0));
 
-        $whole = self::exportedRows($client, '/projects/export.csv');
+        $whole = self::exportedRows($client, '/admin/projects/export.csv');
         self::assertSame(['Bright Achievers', 'Zion Academy'], array_column($whole, 0));
     }
 
@@ -41,7 +41,7 @@ final class ProjectControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/projects/new');
+        $crawler = $client->request('GET', '/admin/projects/new');
 
         $form = $crawler->selectButton('Save')->form([
             'project_form[name]' => 'Test Partner No Org',
@@ -67,7 +67,7 @@ final class ProjectControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/projects/new');
+        $crawler = $client->request('GET', '/admin/projects/new');
 
         $form = $crawler->filter('form[data-controller="partner-field"]');
         self::assertCount(1, $form);
@@ -84,7 +84,7 @@ final class ProjectControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/projects/new');
+        $crawler = $client->request('GET', '/admin/projects/new');
 
         $form = $crawler->selectButton('Save')->form([
             'project_form[name]' => 'Bright Achievers',
@@ -94,7 +94,7 @@ final class ProjectControllerTest extends WebTestCase
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/projects');
+        self::assertResponseRedirects('/admin/projects');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Bright Achievers');
         self::assertSelectorTextContains('body', 'Nairobi (HQ)');
@@ -113,12 +113,12 @@ final class ProjectControllerTest extends WebTestCase
         $client = static::createClient();
         $project = ProjectFactory::createOne(['name' => 'Bright Achievers']);
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/projects');
+        $client->request('GET', '/admin/projects');
 
         ActivityFactory::createOne(['project' => $project]);
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects('/projects');
+        self::assertResponseRedirects('/admin/projects');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Cannot delete Bright Achievers');
     }
@@ -131,7 +131,7 @@ final class ProjectControllerTest extends WebTestCase
         ActivityFactory::createOne(['project' => $project]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/projects');
+        $crawler = $client->request('GET', '/admin/projects');
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('table tbody form'));
@@ -155,7 +155,7 @@ final class ProjectControllerTest extends WebTestCase
         ProjectFactory::createOne(['name' => 'Bright Achievers']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/projects');
+        $crawler = $client->request('GET', '/admin/projects');
 
         self::assertCount(1, $crawler->filter('table tbody form'));
         self::assertCount(0, $crawler->filter('table tbody [aria-disabled="true"]'));
@@ -169,7 +169,7 @@ final class ProjectControllerTest extends WebTestCase
         ActivityFactory::createOne(['project' => $project]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/projects/' . $project->getId() . '/edit');
+        $crawler = $client->request('GET', '/admin/projects/' . $project->getId() . '/edit');
 
         self::assertResponseIsSuccessful();
         $note = $crawler->filter('[data-delete-guard-note]');
@@ -188,7 +188,7 @@ final class ProjectControllerTest extends WebTestCase
         $project = ProjectFactory::createOne();
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/projects/' . $project->getId() . '/edit');
+        $crawler = $client->request('GET', '/admin/projects/' . $project->getId() . '/edit');
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-delete-guard-note]'));
@@ -202,10 +202,10 @@ final class ProjectControllerTest extends WebTestCase
 
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/projects');
+        $crawler = $client->request('GET', '/admin/projects');
         self::assertCount(25, $crawler->filter('table tbody tr'));
 
-        $crawler = $client->request('GET', '/projects?page=2');
+        $crawler = $client->request('GET', '/admin/projects?page=2');
         self::assertCount(1, $crawler->filter('table tbody tr'));
     }
 
@@ -218,10 +218,10 @@ final class ProjectControllerTest extends WebTestCase
 
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/projects?sort=name&direction=desc');
+        $crawler = $client->request('GET', '/admin/projects?sort=name&direction=desc');
         self::assertStringContainsString('Zebra Centre', $crawler->filter('table tbody tr')->first()->text());
 
-        $crawler = $client->request('GET', '/projects?sort=name&direction=asc');
+        $crawler = $client->request('GET', '/admin/projects?sort=name&direction=asc');
         self::assertStringContainsString('Alpha Centre', $crawler->filter('table tbody tr')->first()->text());
     }
 
@@ -234,7 +234,7 @@ final class ProjectControllerTest extends WebTestCase
         ProjectFactory::createOne(['name' => 'Zebra Project', 'branch' => BranchFactory::find(['name' => 'Mombasa'])]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/projects?sort=branch&direction=asc');
+        $crawler = $client->request('GET', '/admin/projects?sort=branch&direction=asc');
 
         self::assertStringContainsString('Zebra Project', $crawler->filter('table tbody tr')->first()->text());
     }
@@ -247,7 +247,7 @@ final class ProjectControllerTest extends WebTestCase
         ProjectFactory::createOne(['name' => 'Zebra Centre']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/projects?sort=partnerOrganizationName&direction=desc');
+        $crawler = $client->request('GET', '/admin/projects?sort=partnerOrganizationName&direction=desc');
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Alpha Centre', $crawler->filter('table tbody tr')->first()->text());
@@ -262,7 +262,7 @@ final class ProjectControllerTest extends WebTestCase
         ActivityFactory::createOne(['project' => $project]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/projects/{$project->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/projects/{$project->getId()}/edit");
         $client->submit($crawler->selectButton('Save')->form([
             'project_form[branch]' => (string) BranchFactory::find(['name' => 'Mombasa'])->getId(),
         ]));
@@ -279,7 +279,7 @@ final class ProjectControllerTest extends WebTestCase
         ProgramFactory::createOne(['project' => ProjectFactory::createOne(['name' => 'Peggy Lucas school'])]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/projects');
+        $crawler = $client->request('GET', '/admin/projects');
 
         self::assertStringContainsString(
             'Cannot delete Peggy Lucas school — it has 1 program.',
@@ -295,7 +295,7 @@ final class ProjectControllerTest extends WebTestCase
         AchievementFactory::createOne(['project' => $project]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/projects/{$project->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/projects/{$project->getId()}/edit");
         $client->submit($crawler->selectButton('Save')->form([
             'project_form[branch]' => (string) BranchFactory::find(['name' => 'Mombasa'])->getId(),
         ]));
@@ -312,7 +312,7 @@ final class ProjectControllerTest extends WebTestCase
         AchievementFactory::createOne(['project' => $project]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/projects');
+        $crawler = $client->request('GET', '/admin/projects');
 
         self::assertSelectorTextContains('[aria-disabled="true"]', 'Cannot delete Kibera Library — 1 achievement is recorded at it.');
         ProjectFactory::assert()->count(1);
@@ -325,9 +325,9 @@ final class ProjectControllerTest extends WebTestCase
         $project = ProjectFactory::createOne(['name' => 'Likoni School']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/projects');
+        $crawler = $client->request('GET', '/admin/projects');
 
-        self::assertSame(sprintf('/projects/%d', $project->getId()), $crawler->filter('table a:contains("Likoni School")')->attr('href'));
+        self::assertSame(sprintf('/admin/projects/%d', $project->getId()), $crawler->filter('table a:contains("Likoni School")')->attr('href'));
     }
 
     #[Test]
@@ -348,7 +348,7 @@ final class ProjectControllerTest extends WebTestCase
         ]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', sprintf('/projects/%d', $project->getId()));
+        $crawler = $client->request('GET', sprintf('/admin/projects/%d', $project->getId()));
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Likoni School');
@@ -356,7 +356,7 @@ final class ProjectControllerTest extends WebTestCase
         $cells = $crawler->filter('[data-project-programs] tbody tr td')->each(static fn($td): string => trim($td->text()));
         self::assertSame(['Reading club', 'Always on', '3'], \array_slice($cells, 0, 3));
         self::assertSame(['2', '2'], \array_slice($cells, -2), 'booked, then activities');
-        self::assertSame(sprintf('/activities?program=%d', $program->getId()), $crawler->filter('[data-project-programs] tbody td:last-child a')->attr('href'));
+        self::assertSame(sprintf('/admin/activities?program=%d', $program->getId()), $crawler->filter('[data-project-programs] tbody td:last-child a')->attr('href'));
         self::assertCount(2, $crawler->filter('[data-project-activities] tbody tr'), 'not another project\'s');
         self::assertSelectorTextContains('[data-project-activities] tbody tr:first-child', 'Planned');
         self::assertSelectorTextContains('[data-project-achievements] tbody', 'Library opened');
@@ -373,7 +373,7 @@ final class ProjectControllerTest extends WebTestCase
         $project = ProjectFactory::createOne();
         ProgramFactory::createMany(26, ['project' => $project]);
         $client->loginUser(UserFactory::createOne());
-        $path = sprintf('/projects/%d', $project->getId());
+        $path = sprintf('/admin/projects/%d', $project->getId());
 
         $crawler = $client->request('GET', $path);
 

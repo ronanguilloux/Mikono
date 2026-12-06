@@ -13,7 +13,9 @@ use App\Factory\ProjectFactory;
 use App\Factory\StayFactory;
 use App\Factory\UserFactory;
 use App\Factory\VolunteerFactory;
+use App\Entity\Stay;
 use App\Enum\ActivityDuration;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -29,14 +31,14 @@ final class StayControllerTest extends WebTestCase
         $mombasa = BranchFactory::find(['name' => 'Mombasa']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}/stays/new");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/stays/new");
         $client->submit($crawler->selectButton('Save')->form([
             'stay_form[branch]' => (string) $mombasa->getId(),
             'stay_form[startDate]' => '2026-09-01',
             'stay_form[endDate]' => '2026-09-30',
         ]));
 
-        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}");
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
         $client->followRedirect();
         self::assertSelectorTextContains('[data-stays]', 'Mombasa');
         self::assertSelectorTextContains('[data-stays]', '1 Sep 2026 – 30 Sep 2026');
@@ -50,7 +52,7 @@ final class StayControllerTest extends WebTestCase
         $volunteer = VolunteerFactory::new()->withoutStay()->create();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}/stays/new");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/stays/new");
         $client->submit($crawler->selectButton('Save')->form([
             'stay_form[branch]' => (string) BranchFactory::find(['name' => 'Mombasa'])->getId(),
             'stay_form[startDate]' => '2026-09-30',
@@ -75,7 +77,7 @@ final class StayControllerTest extends WebTestCase
         ]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}/stays/new");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/stays/new");
         $client->submit($crawler->selectButton('Save')->form([
             'stay_form[branch]' => (string) BranchFactory::find(['name' => 'Mombasa'])->getId(),
             'stay_form[startDate]' => '2026-09-30',
@@ -100,7 +102,7 @@ final class StayControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => $volunteer, 'date' => new \DateTimeImmutable('2026-09-25')]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/stays/{$stay->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/stays/{$stay->getId()}/edit");
         $client->submit($crawler->selectButton('Save')->form(['stay_form[endDate]' => '2026-09-20']));
 
         self::assertResponseStatusCodeSame(422);
@@ -116,10 +118,10 @@ final class StayControllerTest extends WebTestCase
         $samburu = BranchFactory::find(['name' => 'Samburu']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/stays/{$stay->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/stays/{$stay->getId()}/edit");
         $client->submit($crawler->selectButton('Save')->form(['stay_form[branch]' => (string) $samburu->getId()]));
 
-        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}");
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
         $client->followRedirect();
         self::assertSelectorTextContains('[data-stays]', 'Samburu');
     }
@@ -132,10 +134,10 @@ final class StayControllerTest extends WebTestCase
         StayFactory::createOne(['volunteer' => $volunteer]);
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}");
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Stay was deleted.');
         StayFactory::assert()->count(0);
@@ -149,7 +151,7 @@ final class StayControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => $volunteer, 'date' => new \DateTimeImmutable('today')]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
 
         self::assertCount(0, $crawler->filter('[data-stays] form'));
         self::assertSelectorTextContains('[data-stays] [aria-disabled="true"]', 'Cannot delete this stay — 1 activity is logged in it.');
@@ -162,12 +164,12 @@ final class StayControllerTest extends WebTestCase
         $client = static::createClient();
         $volunteer = VolunteerFactory::createOne();
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
 
         ActivityFactory::createOne(['volunteer' => $volunteer, 'date' => new \DateTimeImmutable('today')]);
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}");
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Cannot delete this stay');
         StayFactory::assert()->count(1);
@@ -183,7 +185,7 @@ final class StayControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => $volunteer, 'date' => new \DateTimeImmutable('today')]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/stays/{$stay->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/stays/{$stay->getId()}/edit");
         $client->submit($crawler->selectButton('Save')->form([
             'stay_form[branch]' => (string) BranchFactory::find(['name' => 'Samburu'])->getId(),
         ]));
@@ -203,7 +205,7 @@ final class StayControllerTest extends WebTestCase
         AchievementFactory::createOne(['stay' => $stay, 'achievedOn' => new \DateTimeImmutable('2026-09-25')]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/stays/{$stay->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/stays/{$stay->getId()}/edit");
         $client->submit($crawler->selectButton('Save')->form(['stay_form[endDate]' => '2026-09-20']));
 
         self::assertResponseStatusCodeSame(422);
@@ -218,7 +220,7 @@ final class StayControllerTest extends WebTestCase
         $achievement = AchievementFactory::createOne();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/stays/{$achievement->getStay()?->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/stays/{$achievement->getStay()?->getId()}/edit");
         $client->submit($crawler->selectButton('Save')->form([
             'stay_form[branch]' => (string) BranchFactory::find(['name' => 'Samburu'])->getId(),
         ]));
@@ -235,13 +237,13 @@ final class StayControllerTest extends WebTestCase
         $stay = $achievement->getStay();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$stay?->getVolunteer()?->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$stay?->getVolunteer()?->getId()}");
         $client->click($crawler->filter('[data-stays]')->selectLink('View')->link());
 
         self::assertRouteSame('stay_show');
         self::assertSelectorTextContains('[data-achievements]', 'Building a library');
 
-        $client->request('GET', "/stays/{$stay?->getId()}/edit");
+        $client->request('GET', "/admin/stays/{$stay?->getId()}/edit");
         self::assertSelectorTextContains('[data-achievements]', 'Building a library');
     }
 
@@ -268,7 +270,7 @@ final class StayControllerTest extends WebTestCase
         }
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/stays/{$stay->getId()}");
+        $crawler = $client->request('GET', "/admin/stays/{$stay->getId()}");
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-kpi-tiles] > div:nth-child(1)', '4');
@@ -284,5 +286,52 @@ final class StayControllerTest extends WebTestCase
         $pie = $crawler->filter('[data-dispatch] figure')->first();
         self::assertStringContainsString('4 days · incl. 1 planned', $pie->text());
         self::assertStringContainsString('Olympic School — Reading 2 50%', $pie->text());
+    }
+
+    /**
+     * A stay the volunteer declared on the portal stays "Self-declared" until
+     * a staff member saves it (ADR 0052).
+     */
+    #[Test]
+    public function aStaffSaveConfirmsASelfDeclaredStay(): void
+    {
+        $client = static::createClient();
+        $volunteer = VolunteerFactory::new()->withoutStay()->create();
+        $stay = Stay::declaredByVolunteer()
+            ->setBranch(BranchFactory::find(['name' => 'Nairobi (HQ)']))
+            ->setStartDate(new \DateTimeImmutable('2027-02-01'))
+            ->setEndDate(new \DateTimeImmutable('2027-03-01'))
+            ->setVolunteer($volunteer);
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $entityManager->persist($stay);
+        $entityManager->flush();
+        $client->loginUser(UserFactory::createOne());
+
+        $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
+        self::assertSelectorTextContains('[data-stays]', 'Self-declared');
+
+        $crawler = $client->request('GET', "/admin/stays/{$stay->getId()}/edit");
+        $client->submit($crawler->selectButton('Save')->form());
+
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
+        $client->followRedirect();
+        self::assertSelectorTextNotContains('[data-stays]', 'Self-declared');
+        $reloaded = static::getContainer()->get(EntityManagerInterface::class)->find(Stay::class, $stay->getId());
+        self::assertInstanceOf(Stay::class, $reloaded);
+        self::assertNotNull($reloaded->getConfirmedAt());
+    }
+
+    #[Test]
+    public function aStayEnteredByStaffIsConfirmedFromTheStart(): void
+    {
+        $client = static::createClient();
+        $stay = StayFactory::createOne();
+        $client->loginUser(UserFactory::createOne());
+
+        $client->request('GET', "/admin/volunteers/{$stay->getVolunteer()?->getId()}");
+
+        self::assertFalse($stay->isSelfDeclared());
+        self::assertSelectorTextNotContains('[data-stays]', 'Self-declared');
     }
 }

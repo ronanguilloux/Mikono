@@ -310,7 +310,7 @@ class Activity implements Authored
         return $this->updatedBy;
     }
 
-    public function recordAuthor(User $user, bool $isNew): void
+    public function recordAuthor(?User $user, bool $isNew): void
     {
         $this->updatedBy = $user;
     }

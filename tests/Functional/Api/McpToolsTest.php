@@ -60,7 +60,7 @@ final class McpToolsTest extends WebTestCase
 
         self::assertSame(1, $list['totalItems']);
         self::assertSame('Aisha Otieno', $list['member'][0]['fullName']);
-        self::assertStringEndsWith('/volunteers/' . $list['member'][0]['id'], $list['member'][0]['appUrl']);
+        self::assertStringEndsWith('/admin/volunteers/' . $list['member'][0]['id'], $list['member'][0]['appUrl']);
     }
 
     #[Test]
@@ -111,7 +111,7 @@ final class McpToolsTest extends WebTestCase
         $metrics = $this->callTool('get_report', ['name' => 'metrics']);
 
         self::assertSame(2, $metrics['report']['activityCount']);
-        self::assertStringEndsWith('/reports/volunteers', $metrics['screen']);
+        self::assertStringEndsWith('/admin/reports/volunteers', $metrics['screen']);
     }
 
     #[Test]
@@ -121,7 +121,7 @@ final class McpToolsTest extends WebTestCase
 
         $byProject = $this->callTool('get_report', ['name' => 'activity-summary', 'params' => ['by' => 'project']]);
 
-        self::assertStringEndsWith('/projects/' . $activity->getProject()?->getId(), $byProject['report'][0]['appUrl']);
+        self::assertStringEndsWith('/admin/projects/' . $activity->getProject()?->getId(), $byProject['report'][0]['appUrl']);
     }
 
     #[Test]
@@ -132,7 +132,7 @@ final class McpToolsTest extends WebTestCase
         $text = $this->rpc('tools/call', ['name' => 'get_report', 'arguments' => ['name' => 'birthdays']])['result']['content'][0]['text'];
 
         self::assertStringContainsString('"volunteerUrl":', $text);
-        self::assertStringContainsString('/volunteers/' . $volunteer->getId(), $text);
+        self::assertStringContainsString('/admin/volunteers/' . $volunteer->getId(), $text);
     }
 
     #[Test]
@@ -142,7 +142,7 @@ final class McpToolsTest extends WebTestCase
 
         $text = $this->rpc('tools/call', ['name' => 'get_record', 'arguments' => ['resource' => 'activities', 'id' => $activity->getId()]])['result']['content'][0]['text'];
 
-        self::assertStringContainsString('/volunteers/' . $activity->getVolunteer()?->getId() . '"', $text);
+        self::assertStringContainsString('/admin/volunteers/' . $activity->getVolunteer()?->getId() . '"', $text);
     }
 
     #[Test]

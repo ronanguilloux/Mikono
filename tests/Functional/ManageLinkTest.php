@@ -29,22 +29,22 @@ final class ManageLinkTest extends WebTestCase
         $program = $activity->getProgram();
         $client->loginUser(UserFactory::createOne());
 
-        $activityLinks = ['/activity-types', '/escorts', '/programs'];
-        $volunteerLinks = ['/skills', '/sources'];
-        $programLinks = ['/activity-types', '/beneficiary-groups', '/projects', '/skills'];
+        $activityLinks = ['/admin/activity-types', '/admin/escorts', '/admin/programs'];
+        $volunteerLinks = ['/admin/skills', '/admin/sources'];
+        $programLinks = ['/admin/activity-types', '/admin/beneficiary-groups', '/admin/projects', '/admin/skills'];
         $expected = [
-            '/activities/new' => $activityLinks,
-            "/activities/{$activity->getId()}/edit" => $activityLinks,
-            '/volunteers/new' => $volunteerLinks,
-            "/volunteers/{$volunteerId}/edit" => $volunteerLinks,
-            '/projects/new' => ['/branches'],
-            "/projects/{$program?->getProject()?->getId()}/edit" => ['/branches'],
-            '/programs/new' => $programLinks,
-            "/programs/{$program?->getId()}/edit" => $programLinks,
-            "/volunteers/{$volunteerId}/stays/new" => ['/branches'],
-            "/stays/{$stay->getId()}/edit" => ['/branches'],
+            '/admin/activities/new' => $activityLinks,
+            "/admin/activities/{$activity->getId()}/edit" => $activityLinks,
+            '/admin/volunteers/new' => $volunteerLinks,
+            "/admin/volunteers/{$volunteerId}/edit" => $volunteerLinks,
+            '/admin/projects/new' => ['/admin/branches'],
+            "/admin/projects/{$program?->getProject()?->getId()}/edit" => ['/admin/branches'],
+            '/admin/programs/new' => $programLinks,
+            "/admin/programs/{$program?->getId()}/edit" => $programLinks,
+            "/admin/volunteers/{$volunteerId}/stays/new" => ['/admin/branches'],
+            "/admin/stays/{$stay->getId()}/edit" => ['/admin/branches'],
             // Nothing on a branch picks from another list.
-            '/branches/new' => [],
+            '/admin/branches/new' => [],
         ];
 
         foreach ($expected as $path => $hrefs) {

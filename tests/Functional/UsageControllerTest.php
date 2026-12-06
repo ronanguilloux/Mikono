@@ -31,7 +31,7 @@ final class UsageControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER']]));
 
-        $client->request('GET', '/usage');
+        $client->request('GET', '/admin/usage');
 
         self::assertResponseStatusCodeSame(403);
     }
@@ -42,7 +42,7 @@ final class UsageControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $crawler = $client->request('GET', '/usage');
+        $crawler = $client->request('GET', '/admin/usage');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Usage');
@@ -64,7 +64,7 @@ final class UsageControllerTest extends WebTestCase
         $entityManager->persist(new LoginAttempt('probe@example.org', false, '203.0.113.7'));
         $entityManager->flush();
 
-        $crawler = $client->request('GET', '/usage');
+        $crawler = $client->request('GET', '/admin/usage');
 
         self::assertResponseIsSuccessful();
         $section = $crawler->filter('[data-sign-ins]')->text();
@@ -84,7 +84,7 @@ final class UsageControllerTest extends WebTestCase
         $entityManager->persist(new LoginAttempt('probe@example.org', false, '10.0.0.2', new \DateTimeImmutable('-1 hour')));
         $entityManager->flush();
 
-        $crawler = $client->request('GET', '/usage');
+        $crawler = $client->request('GET', '/admin/usage');
 
         self::assertResponseIsSuccessful();
         $rows = $crawler->filter('[data-sign-ins] tbody tr');
@@ -94,13 +94,13 @@ final class UsageControllerTest extends WebTestCase
         self::assertSame('warning', $rows->eq(0)->attr('data-row-tone'));
         self::assertCount(0, $rows->eq(0)->filter('a'));
 
-        $link = $rows->eq(1)->filter('a[href="/users/' . $known->getId() . '"]');
+        $link = $rows->eq(1)->filter('a[href="/admin/users/' . $known->getId() . '"]');
         self::assertSame('Zara Manager', $link->text());
         self::assertStringNotContainsString('vm@example.org', $rows->eq(1)->text());
         self::assertNull($rows->eq(1)->attr('data-row-tone'));
 
         // Its own sort params, so the access-log table's `sort` is untouched.
-        $crawler = $client->request('GET', '/usage?signInsSort=account&signInsDirection=desc');
+        $crawler = $client->request('GET', '/admin/usage?signInsSort=account&signInsDirection=desc');
         self::assertStringContainsString('Zara Manager', $crawler->filter('[data-sign-ins] tbody tr')->eq(0)->text());
     }
 
@@ -115,7 +115,7 @@ final class UsageControllerTest extends WebTestCase
         $entityManager->persist(new UsageEvent(UsageEventName::RosterRevealed));
         $entityManager->flush();
 
-        $crawler = $client->request('GET', '/usage');
+        $crawler = $client->request('GET', '/admin/usage');
 
         self::assertResponseIsSuccessful();
         // Most used first by default.
@@ -125,7 +125,7 @@ final class UsageControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-in-page-actions] [data-pagination-bar]', 'Showing 1–2 of 2');
         self::assertCount(0, $crawler->filter('[data-in-page-actions] [data-pagination-bar] form'));
 
-        $crawler = $client->request('GET', '/usage?eventsSort=count&eventsDirection=asc');
+        $crawler = $client->request('GET', '/admin/usage?eventsSort=count&eventsDirection=asc');
         self::assertStringContainsString('Roster opened', $crawler->filter('[data-in-page-actions] tbody tr')->eq(0)->text());
     }
 
@@ -140,7 +140,7 @@ final class UsageControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $crawler = $client->request('GET', '/usage');
+        $crawler = $client->request('GET', '/admin/usage');
 
         self::assertResponseIsSuccessful();
         self::assertSame('7d', $crawler->filter('[data-range-presets] [aria-current]')->attr('data-range-preset'));
@@ -157,7 +157,7 @@ final class UsageControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $crawler = $client->request('GET', '/usage');
+        $crawler = $client->request('GET', '/admin/usage');
 
         $controls = $crawler->filter('[data-in-page-actions] [data-sort-link], [data-sign-ins] [data-sort-link], [data-range-presets] a, [data-range-form]');
         self::assertGreaterThan(3, $controls->count());
@@ -173,7 +173,7 @@ final class UsageControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $crawler = $client->request('GET', '/usage?range=30d');
+        $crawler = $client->request('GET', '/admin/usage?range=30d');
 
         self::assertResponseIsSuccessful();
         self::assertSame('30d', $crawler->filter('[data-range-presets] [aria-current]')->attr('data-range-preset'));
@@ -191,7 +191,7 @@ final class UsageControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $client->request('GET', '/usage?range[]=7d&from=abc&to[]=x&page=abc&perPage=nope');
+        $client->request('GET', '/admin/usage?range[]=7d&from=abc&to[]=x&page=abc&perPage=nope');
 
         self::assertResponseIsSuccessful();
     }
@@ -202,13 +202,13 @@ final class UsageControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER']]));
 
-        $crawler = $client->request('GET', '/');
-        self::assertCount(0, $crawler->filter('a[href="/usage"]'));
+        $crawler = $client->request('GET', '/admin');
+        self::assertCount(0, $crawler->filter('a[href="/admin/usage"]'));
         self::assertCount(0, $crawler->filter('button:contains("Admin")'));
 
         $client->loginUser(UserFactory::new()->admin()->create());
-        $crawler = $client->request('GET', '/');
-        self::assertGreaterThan(0, $crawler->filter('a[href="/usage"]')->count());
+        $crawler = $client->request('GET', '/admin');
+        self::assertGreaterThan(0, $crawler->filter('a[href="/admin/usage"]')->count());
         self::assertCount(1, $crawler->filter('button:contains("Admin")'));
     }
 }

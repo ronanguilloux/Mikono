@@ -46,6 +46,15 @@
                         Volunteer since {{ firstActivity|date('j F Y') }}
                     {% endif %}
                 </p>
+                {# Signed up on the portal (ADR 0052): their own edits stamp no staff author. #}
+                {% if account %}
+                    <p class="mt-0.5 text-xs text-slate-500" data-volunteer-portal>
+                        Signed up online on {{ account.createdAt|date('j F Y') }}
+                        {%- if account.profileUpdatedAt > account.createdAt %} · last updated by the volunteer on {{ account.profileUpdatedAt|date('j F Y') }}{% endif %}
+                        {%- if volunteer.privacyNoticeAcknowledgedAt %} · privacy notice acknowledged on {{ volunteer.privacyNoticeAcknowledgedAt|date('j F Y') }}{% endif %}
+                        · {{ volunteer.sensitiveDataConsentAt ? 'sensitive-data consent given on ' ~ volunteer.sensitiveDataConsentAt|date('j F Y') : 'no sensitive-data consent' }}
+                    </p>
+                {% endif %}
                 {# Null for records from before ADR 0043 or written from the console; then say nothing. #}
                 {% set editedLater = volunteer.updatedBy and volunteer.updatedAt > volunteer.createdAt %}
                 {% if volunteer.createdBy or editedLater %}
@@ -168,6 +177,9 @@
                     <div class="text-sm">
                         <span class="font-medium text-slate-800">{{ stay.branch.name }}</span>
                         <span class="text-slate-600">· {{ stay.startDate|date('j M Y') }} – {{ stay.endDate|date('j M Y') }}</span>
+                        {% if stay.selfDeclared %}
+                            <span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900" title="Declared by the volunteer on the portal. Saving the stay confirms it.">Self-declared</span>
+                        {% endif %}
                         {% if stay.covers(today) %}
                             <span class="ml-1 rounded-full bg-accent-100 px-2 py-0.5 text-xs font-medium text-accent-800">Current</span>
                         {% elseif stay.startDate > today %}

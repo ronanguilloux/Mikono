@@ -26,7 +26,7 @@ final class UsageEventControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('POST', '/usage/event', [
+        $client->request('POST', '/admin/usage/event', [
             'name' => 'roster_copied',
             '_token' => self::token($client),
         ]);
@@ -49,7 +49,7 @@ final class UsageEventControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('POST', '/usage/event', [
+        $client->request('POST', '/admin/usage/event', [
             'name' => 'DROP TABLE usage_event',
             '_token' => self::token($client),
         ]);
@@ -64,7 +64,7 @@ final class UsageEventControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('POST', '/usage/event', ['name' => 'roster_copied', '_token' => 'nope']);
+        $client->request('POST', '/admin/usage/event', ['name' => 'roster_copied', '_token' => 'nope']);
 
         self::assertResponseStatusCodeSame(204);
         self::assertCount(0, self::stored());
@@ -75,7 +75,7 @@ final class UsageEventControllerTest extends WebTestCase
     {
         $client = static::createClient();
 
-        $client->request('POST', '/usage/event', ['name' => 'roster_copied']);
+        $client->request('POST', '/admin/usage/event', ['name' => 'roster_copied']);
 
         self::assertResponseRedirects();
         self::assertCount(0, self::stored());
@@ -85,7 +85,7 @@ final class UsageEventControllerTest extends WebTestCase
     {
         // Rendered into the page by the templates that carry the controller,
         // so taking it from a real response is also a check that they do.
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/admin');
 
         return $crawler->filter('[data-usage-event-token-value]')->attr('data-usage-event-token-value') ?? '';
     }

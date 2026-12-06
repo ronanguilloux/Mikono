@@ -2,9 +2,13 @@
 
 UCESCO Volunteer Manager (VM) — a Symfony 8.1 web app so UCESCO's
 Volunteer Manager can track volunteers working at UCESCO's projects in
-Kibera (Nairobi) and Mombasa. v0.1 scope: login-protected CRUD for
-Volunteers, Projects, Activity Types, Users, and Activities (the log
-entries), plus a basic per-volunteer/per-project report.
+Kibera (Nairobi) and Mombasa.
+
+- **At the root**, a volunteer portal: volunteers sign up and keep their own
+  profile up to date (`/join`, `/login`, `/profile`).
+- **Under `/admin`**, the Volunteer Manager's login-protected screens:
+  volunteers, stays, projects, programs, activities (the daily log), reports
+  and settings ([ADR 0053](docs/adr/0053-serve-the-staff-screens-under-admin-and-the-volunteer-portal-at-the-root.md)).
 
 ## Quick start
 
@@ -32,8 +36,9 @@ docker compose exec php bin/console app:user:create \
   --email=SOMEONE@gmail.com --full-name="Some One" --password=SOMEONE --admin
 ```
 
-App: `https://localhost` (self-signed cert — accept the browser
-warning). No host PHP/Composer install is needed — everything runs
+App: `https://localhost` for the volunteer portal, `https://localhost/admin`
+for the staff screens (self-signed cert — accept the browser warning, or set
+up the trusted certificate below). No host PHP/Composer install is needed — everything runs
 through Docker + FrankenPHP. A seeded login is created via
 `app:user:create` — see [`AGENTS.md`](AGENTS.md) rather than looking
 credentials up here; the command is idempotent, so re-run it to reset
@@ -126,7 +131,7 @@ fixture data unless that data is meant to be read this way.
    - "What's the passport number for [a volunteer]?" Claude should say it isn't
      available.
 
-5. Open `https://localhost/usage`: the **API access** table should list those
+5. Open `https://localhost/admin/usage`: the **API access** table should list those
    reads as "AI assistant (MCP)".
 
 When you're done, run `claude mcp remove mikono`.
@@ -139,6 +144,64 @@ NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem" claude
 
 claude.ai, Desktop and mobile need a server on public HTTPS. Any admin connects
 them from **Admin → Connect an AI Agent** in the app.
+
+## Trying the volunteer portal locally
+
+The portal is the site's root: `https://localhost/` sends you to the sign-up
+at `/join`, and a signed-in volunteer fills in their profile at `/profile`
+([ADR 0052](docs/adr/0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md),
+[ADR 0053](docs/adr/0053-serve-the-staff-screens-under-admin-and-the-volunteer-portal-at-the-root.md)).
+There is no feature flag: it is open wherever the app runs.
+
+**Which database?** On a **production copy** (`make db_update`), don't create
+or reset any staff login: sign in at `/admin/login` with your own production
+account, sign up as a volunteer only with an `@example.invalid` email, delete
+that volunteer afterwards, and never upload that database. For a free hand,
+load the fixtures and create your own staff account:
+
+```bash
+docker compose exec php bin/console foundry:load-fixtures --no-interaction
+docker compose restart php
+docker compose exec php bin/console app:user:create \
+  --email=you@example.org --full-name="You" --password='<a-password>' --admin
+```
+
+**As a volunteer**, in a private window (the portal and staff sessions are
+separate, so you can keep both open side by side):
+
+1. Open `https://localhost/join`. Give a first name, a made-up email such as
+   `amani@example.invalid`, a password of at least 15 characters (a short
+   sentence), and tick the privacy box.
+2. Walk the six pages with **Save and continue**. Worth checking:
+   - gender and emergency contacts stay greyed out until the consent box is
+     ticked;
+   - on **Your stay**, declare a stay, then come back: it is read-only;
+   - on **Passport and photo**, enter a number, then come back: it shows
+     masked (`••••1234`).
+3. **Log out**, then sign back in at `https://localhost/login`.
+4. Try `/join` again with the same email: it is refused as already known.
+
+**As staff**, sign in at `https://localhost/admin/login`:
+
+- **Volunteers** carries a "1 new sign-up" pill, and the list an **Online**
+  badge;
+- the volunteer's page shows the sign-up and consent dates, and the stay
+  tagged **Self-declared**. Saving it once from **Edit** confirms it.
+
+The contact box shown to signed-in volunteers reads `PORTAL_CONTACT_*`. Put
+the real Volunteer Manager's details in the gitignored `.env.dev.local`, never
+in `.env`: this repository is public.
+
+If you get stuck:
+
+- **"Too many sign-ups from this connection"**: `/join` allows 5 per hour per
+  IP, and logins 5 per 15 minutes. Clear both with
+  `docker compose exec php bin/console cache:pool:clear cache.rate_limiter`.
+- **"This password has appeared in a data breach"**: the Have I Been Pwned
+  check runs in dev (not in tests). Pick a less common sentence.
+- **Starting over**: delete the volunteer from the staff list (their login goes
+  with them), or reload the fixtures as above. Reloading also deletes your
+  staff account, so create it again.
 
 ## Contributing
 

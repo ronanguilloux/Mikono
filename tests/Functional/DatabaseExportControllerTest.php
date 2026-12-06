@@ -21,7 +21,7 @@ final class DatabaseExportControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER']]));
 
-        $client->request('GET', '/database/export.zip');
+        $client->request('GET', '/admin/database/export.zip');
 
         self::assertResponseStatusCodeSame(403);
     }
@@ -83,12 +83,12 @@ final class DatabaseExportControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER']]));
 
-        $crawler = $client->request('GET', '/');
-        self::assertCount(0, $crawler->filter('a[href="/database/export.zip"]'));
+        $crawler = $client->request('GET', '/admin');
+        self::assertCount(0, $crawler->filter('a[href="/admin/database/export.zip"]'));
 
         $client->loginUser(UserFactory::new()->admin()->create());
-        $crawler = $client->request('GET', '/');
-        $links = $crawler->filter('a[href="/database/export.zip"]');
+        $crawler = $client->request('GET', '/admin');
+        $links = $crawler->filter('a[href="/admin/database/export.zip"]');
         self::assertGreaterThan(0, $links->count());
         // Turbo Drive would otherwise try to render the zip as a page.
         self::assertSame('false', $links->attr('data-turbo'));
@@ -96,7 +96,7 @@ final class DatabaseExportControllerTest extends WebTestCase
 
     private static function download(KernelBrowser $client): \ZipArchive
     {
-        $client->request('GET', '/database/export.zip');
+        $client->request('GET', '/admin/database/export.zip');
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'application/zip');
 

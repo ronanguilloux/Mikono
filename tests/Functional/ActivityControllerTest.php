@@ -38,10 +38,10 @@ final class ActivityControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => VolunteerFactory::createOne(['firstName' => 'Zawadi', 'lastName' => 'Zuma'])]);
         $client->loginUser(UserFactory::createOne());
 
-        $filtered = self::exportedRows($client, '/activities/export.csv?volunteer=' . $aisha->getId() . '&page=2');
+        $filtered = self::exportedRows($client, '/admin/activities/export.csv?volunteer=' . $aisha->getId() . '&page=2');
         self::assertSame(['Aisha Achieng', 'Aisha Achieng'], array_column($filtered, 1));
 
-        self::assertCount(3, self::exportedRows($client, '/activities/export.csv'));
+        self::assertCount(3, self::exportedRows($client, '/admin/activities/export.csv'));
     }
 
     /**
@@ -55,7 +55,7 @@ final class ActivityControllerTest extends WebTestCase
         ActivityFactory::createMany(3);
         $client->loginUser(UserFactory::createOne());
 
-        $rows = self::exportedRows($client, '/activities/export.csv?volunteer[]=1&sort[]=x&direction[]=y&page[]=1&perPage=abc&format[]=z');
+        $rows = self::exportedRows($client, '/admin/activities/export.csv?volunteer[]=1&sort[]=x&direction[]=y&page[]=1&perPage=abc&format[]=z');
         self::assertCount(3, $rows);
     }
 
@@ -66,7 +66,7 @@ final class ActivityControllerTest extends WebTestCase
         ActivityFactory::createOne();
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('GET', '/activities/export.xlsx');
+        $client->request('GET', '/admin/activities/export.xlsx');
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -93,7 +93,7 @@ final class ActivityControllerTest extends WebTestCase
         ActivityFactory::createOne(['date' => new \DateTimeImmutable('2026-08-30'), 'escorts' => []]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/activities');
+        $crawler = $client->request('GET', '/admin/activities');
 
         self::assertSame('Accompanied by', $crawler->filter('thead th')->eq(4)->text());
         self::assertCount(0, $crawler->filter('[data-sort-link="escorts"]'));
@@ -104,7 +104,7 @@ final class ActivityControllerTest extends WebTestCase
         self::assertStringContainsString('Accompanied by Edna, Sam', $cards->eq(0)->text());
         self::assertStringNotContainsString('Accompanied by', $cards->eq(1)->text());
 
-        self::assertSame(['Edna, Sam', '—'], array_column(self::exportedRows($client, '/activities/export.csv'), 4));
+        self::assertSame(['Edna, Sam', '—'], array_column(self::exportedRows($client, '/admin/activities/export.csv'), 4));
         self::assertStringContainsString('Accompanied by', $client->getInternalResponse()->getContent());
     }
 
@@ -120,9 +120,9 @@ final class ActivityControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => $volunteer]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/activities');
+        $crawler = $client->request('GET', '/admin/activities');
 
-        $href = '/volunteers/' . $volunteer->getId();
+        $href = '/admin/volunteers/' . $volunteer->getId();
         $cells = $crawler->filter('table tbody tr')->first()->filter('td');
         self::assertSame($href, $cells->eq(1)->filter('a')->attr('href'));
         self::assertSame('Naomi Cherop', $cells->eq(1)->filter('a')->text());
@@ -131,7 +131,7 @@ final class ActivityControllerTest extends WebTestCase
         }
         self::assertSame($href, $crawler->filter('[data-activity-cards] > li')->first()->selectLink('Naomi Cherop')->attr('href'));
 
-        self::assertSame(['Naomi Cherop'], array_column(self::exportedRows($client, '/activities/export.csv'), 1));
+        self::assertSame(['Naomi Cherop'], array_column(self::exportedRows($client, '/admin/activities/export.csv'), 1));
     }
 
     /**
@@ -211,7 +211,7 @@ final class ActivityControllerTest extends WebTestCase
         $program = ProgramFactory::createOne(['project' => $project, 'activityTypes' => [$activityType]]);
         $escort = EscortFactory::createOne(['name' => 'Mr Maeba']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities/new');
+        $crawler = $client->request('GET', '/admin/activities/new');
         $this->checkVolunteers($crawler, [$volunteer]);
 
         $form = $crawler->selectButton('Save')->form([
@@ -224,7 +224,7 @@ final class ActivityControllerTest extends WebTestCase
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/activities');
+        self::assertResponseRedirects('/admin/activities');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Ronan Guilloux');
         self::assertSelectorTextContains('body', 'Bright Achievers');
@@ -235,7 +235,7 @@ final class ActivityControllerTest extends WebTestCase
         self::assertInstanceOf(Activity::class, $loggedActivity);
         self::assertSame(['Mr Maeba'], $loggedActivity->getEscortNames());
 
-        $client->request('GET', '/reports/volunteers');
+        $client->request('GET', '/admin/reports/volunteers');
         self::assertSelectorTextContains('body', 'Ronan Guilloux');
         self::assertSelectorTextContains('body', 'Bright Achievers');
     }
@@ -254,7 +254,7 @@ final class ActivityControllerTest extends WebTestCase
         $activityType = ActivityTypeFactory::createOne();
         $program = ProgramFactory::createOne(['activityTypes' => [$activityType]]);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities/new');
+        $crawler = $client->request('GET', '/admin/activities/new');
         $this->checkVolunteers($crawler, [$volunteer]);
         $fields = [
             'batch_activity_form[date]' => $today->format('Y-m-d'),
@@ -275,11 +275,11 @@ final class ActivityControllerTest extends WebTestCase
         $box->tick();
         $client->submit($form);
 
-        self::assertResponseRedirects('/activities');
+        self::assertResponseRedirects('/admin/activities');
         self::assertCount(2, $client->getContainer()->get('doctrine')->getRepository(Activity::class)->findAll());
 
         // Editing either one warns about the other, not about itself.
-        $crawler = $client->request('GET', sprintf('/activities/%d/edit', $booked->getId()));
+        $crawler = $client->request('GET', sprintf('/admin/activities/%d/edit', $booked->getId()));
         $crawler = $client->submit($crawler->selectButton('Save')->form(['activity_form[notes]' => 'moved to the afternoon']));
         self::assertResponseStatusCodeSame(422);
         self::assertCount(1, $crawler->filter('[data-same-day-warning] li'));
@@ -296,7 +296,7 @@ final class ActivityControllerTest extends WebTestCase
         $creator = UserFactory::createOne(['fullName' => 'Original Logger']);
         $editor = UserFactory::createOne(['fullName' => 'Different Editor']);
         $client->loginUser($creator);
-        $crawler = $client->request('GET', '/activities/new');
+        $crawler = $client->request('GET', '/admin/activities/new');
         $this->checkVolunteers($crawler, [$volunteer]);
         $form = $crawler->selectButton('Save')->form([
             'batch_activity_form[date]' => new \DateTimeImmutable('today')->format('Y-m-d'),
@@ -311,7 +311,7 @@ final class ActivityControllerTest extends WebTestCase
         self::assertSame('Original Logger', $activityRepository->find($activityId)->getLoggedBy()?->getFullName());
 
         $client->loginUser($editor);
-        $crawler = $client->request('GET', "/activities/{$activityId}/edit");
+        $crawler = $client->request('GET', "/admin/activities/{$activityId}/edit");
         $form = $crawler->selectButton('Save')->form([
             'activity_form[notes]' => 'fixed a typo',
         ]);
@@ -331,13 +331,13 @@ final class ActivityControllerTest extends WebTestCase
         $activityId = (int) ActivityFactory::createOne(['date' => new \DateTimeImmutable('today')])->getId();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/activities/{$activityId}/edit");
+        $crawler = $client->request('GET', "/admin/activities/{$activityId}/edit");
         $this->checkEscorts($crawler, 'activity_form[escorts]', [(int) $escort->getId(), (int) $secondEscort->getId()]);
         $client->submit($crawler->selectButton('Save')->form());
 
         self::assertSame(['Mr Maeba', 'Ms Njeri'], $this->reloadActivity($client, $activityId)->getEscortNames());
 
-        $crawler = $client->request('GET', "/activities/{$activityId}/edit");
+        $crawler = $client->request('GET', "/admin/activities/{$activityId}/edit");
         $this->checkEscorts($crawler, 'activity_form[escorts]', []);
         $client->submit($crawler->selectButton('Save')->form());
 
@@ -354,7 +354,7 @@ final class ActivityControllerTest extends WebTestCase
         $client = static::createClient();
         $activity = ActivityFactory::createOne(['date' => new \DateTimeImmutable('today')]);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', sprintf('/activities/%d/edit', $activity->getId()));
+        $crawler = $client->request('GET', sprintf('/admin/activities/%d/edit', $activity->getId()));
 
         $client->submit($crawler->selectButton('Save')->form([
             'activity_form[duration]' => 'other',
@@ -370,14 +370,14 @@ final class ActivityControllerTest extends WebTestCase
         $client = static::createClient();
         $activity = ActivityFactory::createOne(['date' => new \DateTimeImmutable('today')]);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', sprintf('/activities/%d/edit', $activity->getId()));
+        $crawler = $client->request('GET', sprintf('/admin/activities/%d/edit', $activity->getId()));
 
         $client->submit($crawler->selectButton('Save')->form([
             'activity_form[duration]' => 'other',
             'activity_form[durationOther]' => '2.5h',
         ]));
 
-        self::assertResponseRedirects('/activities');
+        self::assertResponseRedirects('/admin/activities');
         $client->followRedirect();
         self::assertSelectorTextContains('body', '2.5h');
     }
@@ -393,7 +393,7 @@ final class ActivityControllerTest extends WebTestCase
         $program = ProgramFactory::createOne(['project' => $project, 'activityTypes' => [$activityType]]);
         $escort = EscortFactory::createOne(['name' => 'Mr Maeba']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities/new');
+        $crawler = $client->request('GET', '/admin/activities/new');
         $this->checkVolunteers($crawler, [$volunteerA, $volunteerB]);
 
         $form = $crawler->selectButton('Save')->form([
@@ -405,7 +405,7 @@ final class ActivityControllerTest extends WebTestCase
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/activities');
+        self::assertResponseRedirects('/admin/activities');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Logged 2 activities');
 
@@ -429,7 +429,7 @@ final class ActivityControllerTest extends WebTestCase
         $activityType = ActivityTypeFactory::createOne();
         $program = ProgramFactory::createOne(['project' => $project, 'activityTypes' => [$activityType]]);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities/new');
+        $crawler = $client->request('GET', '/admin/activities/new');
         $this->checkVolunteers($crawler, [$volunteer]);
 
         $form = $crawler->selectButton('Save and add another')->form([
@@ -440,7 +440,7 @@ final class ActivityControllerTest extends WebTestCase
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/activities/new');
+        self::assertResponseRedirects('/admin/activities/new');
     }
 
     #[Test]
@@ -451,7 +451,7 @@ final class ActivityControllerTest extends WebTestCase
         $activityType = ActivityTypeFactory::createOne();
         $program = ProgramFactory::createOne(['project' => $project, 'activityTypes' => [$activityType]]);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities/new');
+        $crawler = $client->request('GET', '/admin/activities/new');
 
         $form = $crawler->selectButton('Save')->form([
             'batch_activity_form[date]' => new \DateTimeImmutable('today')->format('Y-m-d'),
@@ -474,7 +474,7 @@ final class ActivityControllerTest extends WebTestCase
         $activityType = ActivityTypeFactory::createOne();
         $program = ProgramFactory::createOne(['project' => $project, 'activityTypes' => [$activityType]]);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities/new');
+        $crawler = $client->request('GET', '/admin/activities/new');
         $this->checkVolunteers($crawler, [$volunteer]);
 
         $form = $crawler->selectButton('Save')->form([
@@ -504,7 +504,7 @@ final class ActivityControllerTest extends WebTestCase
         $never = VolunteerFactory::new()->withoutStay()->create(['firstName' => 'No', 'lastName' => 'Stay']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities/new');
+        $crawler = $client->request('GET', '/admin/activities/new');
 
         $offered = $crawler
             ->filter('[data-batch-activity-form-target="checkboxes"] input[type="checkbox"]')
@@ -526,7 +526,7 @@ final class ActivityControllerTest extends WebTestCase
         $activityType = ActivityTypeFactory::createOne();
         $program = ProgramFactory::createOne(['project' => ProjectFactory::createOne(), 'activityTypes' => [$activityType]]);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities/new');
+        $crawler = $client->request('GET', '/admin/activities/new');
         $this->checkVolunteers($crawler, [$gone]);
 
         $client->submit($crawler->selectButton('Save')->form([
@@ -536,7 +536,7 @@ final class ActivityControllerTest extends WebTestCase
             'batch_activity_form[duration]' => 'half_day',
         ]));
 
-        self::assertResponseRedirects('/activities');
+        self::assertResponseRedirects('/admin/activities');
         ActivityFactory::assert()->count(1);
     }
 
@@ -550,7 +550,7 @@ final class ActivityControllerTest extends WebTestCase
         $activity = ActivityFactory::createOne(['volunteer' => $gone]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', sprintf('/activities/%d/edit', $activity->getId()));
+        $crawler = $client->request('GET', sprintf('/admin/activities/%d/edit', $activity->getId()));
 
         self::assertResponseIsSuccessful();
         self::assertContains(
@@ -571,7 +571,7 @@ final class ActivityControllerTest extends WebTestCase
         $gone = EscortFactory::new()->inactive()->create(['name' => 'Long Gone']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities/new');
+        $crawler = $client->request('GET', '/admin/activities/new');
 
         $offered = $crawler->filter('input[type="checkbox"][name^="batch_activity_form[escorts]"]')->extract(['value']);
         self::assertContains((string) $active->getId(), $offered);
@@ -589,7 +589,7 @@ final class ActivityControllerTest extends WebTestCase
         $activityId = (int) $activity->getId();
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', "/activities/{$activityId}/edit");
+        $crawler = $client->request('GET', "/admin/activities/{$activityId}/edit");
 
         self::assertResponseIsSuccessful();
         $checkbox = $crawler->filter(sprintf('input[name^="activity_form[escorts]"][value="%d"]', $gone->getId()));
@@ -622,7 +622,7 @@ final class ActivityControllerTest extends WebTestCase
         ]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities');
+        $crawler = $client->request('GET', '/admin/activities');
 
         self::assertResponseIsSuccessful();
         // Both renderings ship in the same response — CSS decides which one
@@ -642,10 +642,10 @@ final class ActivityControllerTest extends WebTestCase
         $client = static::createClient();
         ActivityFactory::createOne();
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/activities');
+        $client->request('GET', '/admin/activities');
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects('/activities');
+        self::assertResponseRedirects('/admin/activities');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'No activities logged yet');
     }
@@ -660,9 +660,9 @@ final class ActivityControllerTest extends WebTestCase
         // The token now comes from Twig's csrf_token() rather than from a
         // manager injected into the controller — the branch that catches a
         // wrong one has to stay a flash and a redirect, not a 500.
-        $client->request('POST', sprintf('/activities/%d/delete', $activity->getId()), ['_token' => 'not-the-token']);
+        $client->request('POST', sprintf('/admin/activities/%d/delete', $activity->getId()), ['_token' => 'not-the-token']);
 
-        self::assertResponseRedirects('/activities');
+        self::assertResponseRedirects('/admin/activities');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Invalid security token');
         self::assertCount(1, $client->getCrawler()->filter('table tbody tr'));
@@ -676,7 +676,7 @@ final class ActivityControllerTest extends WebTestCase
         ActivityFactory::createOne(['date' => new \DateTimeImmutable('today')]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities');
+        $crawler = $client->request('GET', '/admin/activities');
 
         $cards = $crawler->filter('[data-activity-cards] > li');
         self::assertCount(2, $cards);
@@ -694,11 +694,11 @@ final class ActivityControllerTest extends WebTestCase
 
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/activities');
+        $crawler = $client->request('GET', '/admin/activities');
         self::assertCount(25, $crawler->filter('table tbody tr'));
         self::assertCount(25, $crawler->filter('[data-activity-cards] > li'));
 
-        $crawler = $client->request('GET', '/activities?page=2');
+        $crawler = $client->request('GET', '/admin/activities?page=2');
         self::assertCount(1, $crawler->filter('table tbody tr'));
         self::assertCount(1, $crawler->filter('[data-activity-cards] > li'));
     }
@@ -710,7 +710,7 @@ final class ActivityControllerTest extends WebTestCase
         ActivityFactory::createMany(26);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities');
+        $crawler = $client->request('GET', '/admin/activities');
 
         // Page links inside <table> would be invalid markup and would break
         // every `table tbody tr` count in this file.
@@ -735,10 +735,10 @@ final class ActivityControllerTest extends WebTestCase
 
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/activities?sort=volunteer&direction=asc');
+        $crawler = $client->request('GET', '/admin/activities?sort=volunteer&direction=asc');
         self::assertStringContainsString('Aisha Achieng', $crawler->filter('table tbody tr')->first()->text());
 
-        $crawler = $client->request('GET', '/activities?sort=volunteer&direction=desc');
+        $crawler = $client->request('GET', '/admin/activities?sort=volunteer&direction=desc');
         self::assertStringContainsString('Zawadi Zuma', $crawler->filter('table tbody tr')->first()->text());
     }
 
@@ -754,7 +754,7 @@ final class ActivityControllerTest extends WebTestCase
         ActivityFactory::createOne();
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities');
+        $crawler = $client->request('GET', '/admin/activities');
 
         self::assertCount(1, $crawler->filter('[data-sort-link="date"]'));
         self::assertCount(0, $crawler->filter('[data-sort-link="duration"]'));
@@ -769,7 +769,7 @@ final class ActivityControllerTest extends WebTestCase
         ActivityFactory::createOne(['date' => new \DateTimeImmutable('2026-02-05')]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities?sort=duration&direction=asc');
+        $crawler = $client->request('GET', '/admin/activities?sort=duration&direction=asc');
 
         self::assertResponseIsSuccessful();
         // Untouched default order: newest first.
@@ -788,7 +788,7 @@ final class ActivityControllerTest extends WebTestCase
         ActivityFactory::createOne();
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities');
+        $crawler = $client->request('GET', '/admin/activities');
 
         self::assertCount(1, $crawler->filter('[data-sort-select]'));
         self::assertCount(0, $crawler->filter('.hidden.md\\:block [data-sort-select]'));
@@ -815,7 +815,7 @@ final class ActivityControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => VolunteerFactory::createOne(['firstName' => 'Zawadi', 'lastName' => 'Zuma'])]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities?sort=volunteer&direction=desc');
+        $crawler = $client->request('GET', '/admin/activities?sort=volunteer&direction=desc');
 
         self::assertStringContainsString('Zawadi Zuma', $crawler->filter('table tbody tr')->first()->text());
         self::assertStringContainsString('Zawadi Zuma', $crawler->filter('[data-activity-cards] > li')->first()->text());
@@ -834,7 +834,7 @@ final class ActivityControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => VolunteerFactory::createOne(['firstName' => 'Zawadi', 'lastName' => 'Zuma'])]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities?volunteer=' . $aisha->getId());
+        $crawler = $client->request('GET', '/admin/activities?volunteer=' . $aisha->getId());
 
         self::assertResponseIsSuccessful();
         self::assertCount(2, $crawler->filter('table tbody tr'));
@@ -862,7 +862,7 @@ final class ActivityControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => $aisha]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities?program=' . $tuition->getId());
+        $crawler = $client->request('GET', '/admin/activities?program=' . $tuition->getId());
 
         self::assertCount(3, $crawler->filter('table tbody tr'));
         self::assertCount(3, $crawler->filter('[data-activity-cards] > li'));
@@ -873,10 +873,10 @@ final class ActivityControllerTest extends WebTestCase
         );
         self::assertSame('Nairobi (HQ)', $crawler->filter('#program-filter optgroup')->attr('label'));
 
-        $both = sprintf('/activities?program=%d&volunteer=%d', $tuition->getId(), $aisha->getId());
+        $both = sprintf('/admin/activities?program=%d&volunteer=%d', $tuition->getId(), $aisha->getId());
         self::assertCount(2, $client->request('GET', $both)->filter('table tbody tr'));
 
-        self::assertCount(3, self::exportedRows($client, '/activities/export.csv?program=' . $tuition->getId()));
+        self::assertCount(3, self::exportedRows($client, '/admin/activities/export.csv?program=' . $tuition->getId()));
     }
 
     #[Test]
@@ -887,7 +887,7 @@ final class ActivityControllerTest extends WebTestCase
         $client->loginUser(UserFactory::createOne());
 
         foreach (['abc', '0', '999999', '', '[]=1'] as $value) {
-            $url = str_starts_with($value, '[') ? '/activities?program' . $value : '/activities?program=' . $value;
+            $url = str_starts_with($value, '[') ? '/admin/activities?program' . $value : '/admin/activities?program=' . $value;
             $crawler = $client->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertCount(3, $crawler->filter('table tbody tr'), sprintf('%s should not filter', $url));
@@ -917,7 +917,7 @@ final class ActivityControllerTest extends WebTestCase
         ]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities?branch=' . $mombasa->getId());
+        $crawler = $client->request('GET', '/admin/activities?branch=' . $mombasa->getId());
 
         self::assertCount(2, $crawler->filter('table tbody tr'));
         self::assertCount(2, $crawler->filter('[data-activity-cards] > li'));
@@ -928,10 +928,10 @@ final class ActivityControllerTest extends WebTestCase
         );
         self::assertStringContainsString('branch=' . $mombasa->getId(), (string) $crawler->filter('[data-sort-link="date"]')->attr('href'));
 
-        $both = sprintf('/activities?branch=%d&volunteer=%d', $mombasa->getId(), $aisha->getId());
+        $both = sprintf('/admin/activities?branch=%d&volunteer=%d', $mombasa->getId(), $aisha->getId());
         self::assertCount(1, $client->request('GET', $both)->filter('table tbody tr'));
 
-        self::assertCount(2, self::exportedRows($client, '/activities/export.csv?branch=' . $mombasa->getId()));
+        self::assertCount(2, self::exportedRows($client, '/admin/activities/export.csv?branch=' . $mombasa->getId()));
     }
 
     #[Test]
@@ -942,7 +942,7 @@ final class ActivityControllerTest extends WebTestCase
         $client->loginUser(UserFactory::createOne());
 
         foreach (['abc', '0', '999999', '', '[]=1'] as $value) {
-            $url = str_starts_with($value, '[') ? '/activities?branch' . $value : '/activities?branch=' . $value;
+            $url = str_starts_with($value, '[') ? '/admin/activities?branch' . $value : '/admin/activities?branch=' . $value;
             $crawler = $client->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertCount(3, $crawler->filter('table tbody tr'), sprintf('%s should not filter', $url));
@@ -963,12 +963,12 @@ final class ActivityControllerTest extends WebTestCase
         $client->loginUser(UserFactory::createOne());
 
         foreach (['abc', '0', '999999', ''] as $value) {
-            $crawler = $client->request('GET', '/activities?volunteer=' . $value);
+            $crawler = $client->request('GET', '/admin/activities?volunteer=' . $value);
             self::assertResponseIsSuccessful();
             self::assertCount(3, $crawler->filter('table tbody tr'), sprintf('?volunteer=%s should not filter', $value));
         }
 
-        $crawler = $client->request('GET', '/activities?volunteer[]=1');
+        $crawler = $client->request('GET', '/admin/activities?volunteer[]=1');
         self::assertResponseIsSuccessful();
         self::assertCount(3, $crawler->filter('table tbody tr'));
     }
@@ -989,7 +989,7 @@ final class ActivityControllerTest extends WebTestCase
         $client->loginUser(UserFactory::createOne());
 
         foreach (['?project=abc', '?project[]=1', '?project=0', '?project=999999', '?date[]=x', '?date=nonsense', '?volunteer=abc', '?volunteer[]=1', '?volunteer=999999', '?program=abc', '?program[]=1', '?program=999999'] as $query) {
-            $client->request('GET', '/activities/new' . $query);
+            $client->request('GET', '/admin/activities/new' . $query);
             self::assertResponseIsSuccessful(sprintf('%s should render the form, not fail', $query));
         }
     }
@@ -1009,10 +1009,10 @@ final class ActivityControllerTest extends WebTestCase
         $client->loginUser(UserFactory::createOne());
         $checked = '[data-batch-activity-form-target="checkboxes"] input[type="checkbox"][checked]';
 
-        $crawler = $client->request('GET', '/activities/new?volunteer=' . $here->getId());
+        $crawler = $client->request('GET', '/admin/activities/new?volunteer=' . $here->getId());
         self::assertSame([(string) $here->getId()], $crawler->filter($checked)->extract(['value']));
 
-        $crawler = $client->request('GET', '/activities/new?volunteer=' . $gone->getId());
+        $crawler = $client->request('GET', '/admin/activities/new?volunteer=' . $gone->getId());
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter($checked));
     }
@@ -1031,7 +1031,7 @@ final class ActivityControllerTest extends WebTestCase
         $date = new \DateTimeImmutable('today')->modify('+1 day')->format('Y-m-d');
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', sprintf('/activities/new?program=%d&project=%d&volunteer=%d&date=%s', $program->getId(), $program->getProject()?->getId(), $volunteer->getId(), $date));
+        $crawler = $client->request('GET', sprintf('/admin/activities/new?program=%d&project=%d&volunteer=%d&date=%s', $program->getId(), $program->getProject()?->getId(), $volunteer->getId(), $date));
 
         self::assertSame([(string) $program->getId()], $crawler->filter('select[name="batch_activity_form[program]"] option[selected]')->extract(['value']));
         self::assertSame([(string) $volunteer->getId()], $crawler->filter('[data-batch-activity-form-target="checkboxes"] input[type="checkbox"][checked]')->extract(['value']));
@@ -1051,7 +1051,7 @@ final class ActivityControllerTest extends WebTestCase
         ActivityFactory::createMany(26, ['volunteer' => $aisha]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities?volunteer=' . $aisha->getId());
+        $crawler = $client->request('GET', '/admin/activities?volunteer=' . $aisha->getId());
 
         $needle = 'volunteer=' . $aisha->getId();
         self::assertStringContainsString($needle, (string) $crawler->filter('[data-sort-link="date"]')->attr('href'));
@@ -1060,7 +1060,7 @@ final class ActivityControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-pagination-bar] input[name="volunteer"]'));
 
         // ...and the filter still holds once you actually follow one.
-        $crawler = $client->request('GET', '/activities?volunteer=' . $aisha->getId() . '&page=2');
+        $crawler = $client->request('GET', '/admin/activities?volunteer=' . $aisha->getId() . '&page=2');
         self::assertCount(1, $crawler->filter('table tbody tr'));
     }
 
@@ -1076,7 +1076,7 @@ final class ActivityControllerTest extends WebTestCase
         VolunteerFactory::new()->inactive()->create(['firstName' => 'Zawadi', 'lastName' => 'Zuma']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities');
+        $crawler = $client->request('GET', '/admin/activities');
 
         $options = $crawler->filter('[data-volunteer-filter] select[name="volunteer"] option')->each(
             static fn(Crawler $option) => trim($option->text()),
@@ -1101,14 +1101,14 @@ final class ActivityControllerTest extends WebTestCase
 
         self::assertCount(
             0,
-            $client->request('GET', '/activities')->filter('[data-volunteer-filter] a'),
+            $client->request('GET', '/admin/activities')->filter('[data-volunteer-filter] a'),
             'The unfiltered list has no volunteer to view.',
         );
 
-        $crawler = $client->request('GET', '/activities?volunteer=' . $aisha->getId());
+        $crawler = $client->request('GET', '/admin/activities?volunteer=' . $aisha->getId());
         $link = $crawler->filter('[data-volunteer-filter] a');
         self::assertCount(1, $link);
-        self::assertSame("/volunteers/{$aisha->getId()}", $link->attr('href'));
+        self::assertSame("/admin/volunteers/{$aisha->getId()}", $link->attr('href'));
 
         $client->click($link->link());
         self::assertResponseIsSuccessful();
@@ -1138,7 +1138,7 @@ final class ActivityControllerTest extends WebTestCase
         $activityType = ActivityTypeFactory::createOne();
         $program = ProgramFactory::createOne(['project' => $project, 'activityTypes' => [$activityType]]);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities/new');
+        $crawler = $client->request('GET', '/admin/activities/new');
         $this->checkVolunteers($crawler, [$volunteer]);
 
         $client->submit($crawler->selectButton('Save')->form([
@@ -1148,7 +1148,7 @@ final class ActivityControllerTest extends WebTestCase
             'batch_activity_form[duration]' => 'half_day',
         ]));
 
-        self::assertResponseRedirects('/activities');
+        self::assertResponseRedirects('/admin/activities');
         $activities = $client->getContainer()->get('doctrine')->getRepository(Activity::class)->findAll();
         self::assertCount(1, $activities);
         self::assertSame('Nairobi (HQ)', $activities[0]->getStay()?->getBranch()?->getName());
@@ -1167,7 +1167,7 @@ final class ActivityControllerTest extends WebTestCase
         $activityType = ActivityTypeFactory::createOne();
         $program = ProgramFactory::createOne(['project' => $project, 'activityTypes' => [$activityType]]);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities/new');
+        $crawler = $client->request('GET', '/admin/activities/new');
         $this->checkVolunteers($crawler, [$here, $arriving]);
 
         $client->submit($crawler->selectButton('Save')->form([
@@ -1189,7 +1189,7 @@ final class ActivityControllerTest extends WebTestCase
         $volunteer = VolunteerFactory::createOne(['firstName' => 'Ann', 'lastName' => 'Wambui']);
         $activity = ActivityFactory::createOne(['volunteer' => $volunteer, 'date' => new \DateTimeImmutable('today')]);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', sprintf('/activities/%d/edit', $activity->getId()));
+        $crawler = $client->request('GET', sprintf('/admin/activities/%d/edit', $activity->getId()));
 
         $client->submit($crawler->selectButton('Save')->form([
             'activity_form[date]' => new \DateTimeImmutable('today')->modify('+6 months')->format('Y-m-d'),
@@ -1210,7 +1210,7 @@ final class ActivityControllerTest extends WebTestCase
         $project = ProjectFactory::createOne(['name' => 'Minto', 'branch' => BranchFactory::find(['name' => 'Mombasa'])]);
         $program = ProgramFactory::createOne(['project' => $project, 'activityTypes' => [$activityType]]);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', sprintf('/activities/%d/edit', $activity->getId()));
+        $crawler = $client->request('GET', sprintf('/admin/activities/%d/edit', $activity->getId()));
 
         $client->submit($crawler->selectButton('Save')->form([
             'activity_form[program]' => (string) $program->getId(),
@@ -1235,7 +1235,7 @@ final class ActivityControllerTest extends WebTestCase
         $activityType = ActivityTypeFactory::createOne();
         $program = ProgramFactory::createOne(['project' => $project, 'activityTypes' => [$activityType]]);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities/new');
+        $crawler = $client->request('GET', '/admin/activities/new');
         $this->checkVolunteers($crawler, [$coast, $city]);
 
         $client->submit($crawler->selectButton('Save')->form([
@@ -1259,7 +1259,7 @@ final class ActivityControllerTest extends WebTestCase
             'project' => ProjectFactory::createOne(['name' => 'Minto', 'branch' => BranchFactory::find(['name' => 'Mombasa'])]),
         ]);
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/activities/new');
+        $client->request('GET', '/admin/activities/new');
 
         self::assertSelectorTextContains('select[name="batch_activity_form[program]"] optgroup[label="Mombasa"]', 'Minto — Orphanage support');
     }
@@ -1275,7 +1275,7 @@ final class ActivityControllerTest extends WebTestCase
         $clinic = ActivityTypeFactory::createOne(['name' => 'Clinic support']);
         ProgramFactory::createOne(['activityTypes' => [$clinic]]);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', sprintf('/activities/%d/edit', $activity->getId()));
+        $crawler = $client->request('GET', sprintf('/admin/activities/%d/edit', $activity->getId()));
 
         $client->submit($crawler->selectButton('Save')->form([
             'activity_form[activityType]' => (string) $clinic->getId(),
@@ -1300,7 +1300,7 @@ final class ActivityControllerTest extends WebTestCase
             'endDate' => $today->modify('+3 days'),
         ]);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activities/new');
+        $crawler = $client->request('GET', '/admin/activities/new');
         $this->checkVolunteers($crawler, [$volunteerA, $volunteerB]);
 
         $client->submit($crawler->selectButton('Save')->form([
@@ -1322,7 +1322,7 @@ final class ActivityControllerTest extends WebTestCase
         ProgramFactory::createOne(['activityTypes' => [ActivityTypeFactory::createOne(['name' => 'School support'])]]);
         ActivityTypeFactory::createOne(['name' => 'Unused type']);
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/activities/new');
+        $client->request('GET', '/admin/activities/new');
 
         self::assertSelectorTextContains('#batch_activity_form_activityType', 'School support');
         self::assertSelectorTextNotContains('#batch_activity_form_activityType', 'Unused type');
@@ -1343,7 +1343,7 @@ final class ActivityControllerTest extends WebTestCase
         $activity = ActivityFactory::createOne(['program' => $a, 'activityType' => $shared, 'date' => new \DateTimeImmutable('today')]);
         $client->loginUser(UserFactory::createOne());
 
-        foreach ([sprintf('/activities/%d/edit', $activity->getId()) => 'activity_form', '/activities/new' => 'batch_activity_form'] as $url => $name) {
+        foreach ([sprintf('/admin/activities/%d/edit', $activity->getId()) => 'activity_form', '/admin/activities/new' => 'batch_activity_form'] as $url => $name) {
             $crawler = $client->request('GET', $url);
 
             self::assertCount(1, $crawler->filter("select#{$name}_program[data-controller=\"program-types\"][data-action~=\"program-types#filter\"]"));

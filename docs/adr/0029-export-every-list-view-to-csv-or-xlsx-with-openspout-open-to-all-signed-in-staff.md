@@ -1,6 +1,6 @@
 # 0029. Export every list view to CSV or XLSX with OpenSpout, open to all signed-in staff
 
-Date: 2026-10-31
+Date: 2026-12-05
 
 ## Status
 
@@ -25,9 +25,11 @@ The forces:
   can drift from the list's filters and sort order.
 - **Names and notes are user input.** A cell starting with `=` becomes a
   formula when a spreadsheet opens a CSV (CSV injection).
-- **Every account is internal staff today**: the Volunteer Manager and
-  their assistants, if any. Anyone who can read a list can already copy
-  it.
+- **Every account that sees a list is internal staff**: the Volunteer
+  Manager and their assistants, if any. Anyone who can read a list can
+  already copy it. Volunteers also log in, but to their own record only,
+  through a separate firewall
+  ([ADR 0052](0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md)).
 - **The export URL is still a query-string URL**, so malformed input
   gets the same answer as on its list
   ([ADR 0023](0023-degrade-malformed-query-input-to-a-default.md)).
@@ -102,6 +104,16 @@ can view. `/users/export` is admin-only because `UserController` carries
 `#[IsGranted('ROLE_ADMIN')]` at class level. There is no separate export
 gate.
 
+This holds because **only staff can view a list**. Volunteers, the only
+people outside staff who log in, sign in through the `portal` firewall as
+`ROLE_VOLUNTEER` and see no list at all (ADR 0052). Two things keep it
+that way, and a change must not undo either:
+
+- **`ROLE_VOLUNTEER` never sits under `ROLE_USER`** in `role_hierarchy`.
+  A volunteer holding `ROLE_USER`, directly or through another role,
+  would reach every list and export it in bulk.
+- **The portal shows a volunteer their own record only**, never a list.
+
 `/reports/volunteers` and `/usage` have no export: they show aggregates, not
 lists.
 The admin-only copy of every table is a separate decision
@@ -120,13 +132,13 @@ The admin-only copy of every table is a separate decision
   `perPage=all`. The volunteers and users exports carry personal data
   (names, emails, phone numbers), and any signed-in user who can view
   those lists can take them in bulk.
-- **Standing rule: revisit who may export if a less-trusted role
-  appears.** If accounts are ever given to people who are not internal
-  staff (for example, volunteers who log in themselves), inheriting the
-  list's access rule is no longer enough. Bulk export of personal data is
-  more sensitive than viewing a page, so export will likely need its own
-  gate, such as a voter or a role check, at least on volunteers and
-  users.
+- **Standing rule: a list shown to anyone outside staff needs its own
+  export gate.** Inheriting the list's access rule is enough only while
+  every role that can view a list is internal staff. Bulk export of
+  personal data is more sensitive than viewing a page, so a list ever
+  opened to volunteers or any other non-staff role needs export gated
+  separately, such as by a voter or a role check, at least on volunteers
+  and users.
 - **Standing rule: every future list or records view gets the same
   export.** That means a `COLUMNS` constant, `listQueryBuilder()` shared
   with `index()`, `cells()`, an `export.{format}` route and
@@ -151,9 +163,10 @@ needs none of its formatting or formula features.
 
 ### 3. Admin-only export for volunteers
 
-**Rejected for now.** Every account is internal staff who can already
-read and copy the volunteer list. The standing rule above reopens this
-the day a less-trusted role exists.
+**Rejected.** Everyone who can view the volunteer list is internal staff
+who can already read and copy it. Volunteers who log in see no list
+(ADR 0052). The standing rule above reopens this the day a non-staff role
+can view a list.
 
 ### 4. An `?export=` flag on the index route
 

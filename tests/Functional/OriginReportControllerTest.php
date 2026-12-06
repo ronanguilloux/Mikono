@@ -26,7 +26,7 @@ final class OriginReportControllerTest extends WebTestCase
         VolunteerFactory::createOne(['countryOfResidence' => null]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/origins');
+        $crawler = $client->request('GET', '/admin/reports/origins');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-origins-summary]', '7 volunteers on file, from 4 countries of residence · 1 with none recorded.');
@@ -62,7 +62,7 @@ final class OriginReportControllerTest extends WebTestCase
 
         self::assertSame(
             [['Germany', 'DE', '3', '100.0%'], ['Not recorded', '—', '1', '—']],
-            self::exportedRows($client, '/reports/origins/export.csv'),
+            self::exportedRows($client, '/admin/reports/origins/export.csv'),
         );
     }
 }

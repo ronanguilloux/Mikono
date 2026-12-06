@@ -1,6 +1,6 @@
 # 0043. Record who added and last edited volunteers, stays, achievements, activities, projects and programs
 
-Date: 2026-10-04
+Date: 2026-12-05
 
 ## Status
 
@@ -62,6 +62,11 @@ admin-only page per user lists the results.**
   doesn't call `touch()` is not attributed.**
 - **With no signed-in user, the columns stay null.** This covers console
   commands, fixtures and migrations.
+- **A volunteer's own portal writes stamp null** `createdBy` and
+  `updatedBy`, the first stay they declare included, since the columns
+  reference staff `User`
+  ([ADR 0052](0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md)).
+  A portal save still calls `touch()`.
 - **The columns are never form fields.**
 
 ### Only the last editor is known
@@ -106,7 +111,10 @@ A volunteer's own page also says "Added by … on …, last edited by … on
 audience that already sees the record. The names link to `/users/{id}`
 for admins only. The line is left out when both columns are null, and
 the edit half is left out until `updatedAt` is later than `createdAt`.
-No other screen shows the columns.
+For a volunteer who registered through the portal, the page also says
+when they last updated their profile themselves, read from
+`VolunteerAccount::$profileUpdatedAt`, since their own edits leave
+`updatedBy` null. No other screen shows the columns.
 
 Trap: `UserTimeline` finds `Authored` classes from metadata, but it labels
 each one by hand. A new `Authored` entity needs its case there, or the

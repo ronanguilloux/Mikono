@@ -6,6 +6,7 @@ namespace App\Security;
 
 use App\Entity\Authored;
 use App\Entity\User;
+use App\Entity\VolunteerAccount;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
@@ -27,9 +28,13 @@ final readonly class AuthorStamper
 
     public function onFlush(OnFlushEventArgs $args): void
     {
-        // Console commands, fixtures and migrations leave the columns null.
+        // Console commands, fixtures and migrations leave the columns null. A
+        // volunteer writing their own record on the portal stamps null too, so
+        // a staff name never sits on an edit it didn't make (ADR 0052).
         $user = $this->security->getUser();
-        if (!$user instanceof User) {
+        if ($user instanceof VolunteerAccount) {
+            $user = null;
+        } elseif (!$user instanceof User) {
             return;
         }
 

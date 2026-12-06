@@ -43,6 +43,10 @@
                             </li>
                         {% endfor %}
                     </ul>
+                    {% if box.fields is empty %}
+                        {# The volunteer portal's logins (ADR 0052): not an API resource at all. #}
+                        <p class="mt-2 text-xs text-slate-500">Nothing in it is readable.</p>
+                    {% endif %}
                     {% if box.hidden is not empty %}
                         <p class="mt-2 text-xs text-slate-500">Not readable: {{ box.hidden|join(', ') }}.</p>
                     {% endif %}

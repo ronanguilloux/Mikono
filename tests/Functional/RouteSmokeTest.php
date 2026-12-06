@@ -17,6 +17,7 @@ use App\Factory\SkillFactory;
 use App\Factory\SourceFactory;
 use App\Factory\UserFactory;
 use App\Factory\VolunteerFactory;
+use App\Portal\PortalStep;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -55,11 +56,24 @@ final class RouteSmokeTest extends WebTestCase
                 continue;
             }
 
+            // The volunteer portal is its own firewall (ADR 0052): a staff
+            // session means nothing there, so its pages ask for a volunteer
+            // login. That redirect is the security layer's answer to an
+            // exception, which catchExceptions(false) would let escape.
+            if (str_starts_with($name, 'portal_')) {
+                $client->catchExceptions(true);
+                $client->request('GET', $url);
+                $client->catchExceptions(false);
+                self::assertPortalRoute($name, $url);
+
+                continue;
+            }
+
             $client->request('GET', $url);
 
             // No screen of its own: config/routes.yaml sends it home.
             if ('reports_redirect' === $name) {
-                self::assertResponseRedirects('/', 301);
+                self::assertResponseRedirects('/admin', 301);
 
                 continue;
             }
@@ -86,8 +100,12 @@ final class RouteSmokeTest extends WebTestCase
                 continue;
             }
 
+            if (self::assertPortalRoute($name, $url)) {
+                continue;
+            }
+
             self::assertResponseRedirects(
-                '/login',
+                '/admin/login',
                 message: \sprintf('Route "%s" (%s) is reachable without logging in.', $name, $url),
             );
         }
@@ -144,12 +162,12 @@ final class RouteSmokeTest extends WebTestCase
             }
 
             // Framework and UX internals (_profiler, _wdt, ux_live_component)
-            // are not this app's screens, and app_logout would end the session
-            // halfway through the loop.
+            // are not this app's screens, and app_logout (like portal_logout)
+            // would end a session halfway through the loop.
             // /api and /mcp answer a token, not a session, and the OAuth routes
             // answer no one: tests/Functional/Api/ walks those.
             if (str_starts_with($name, '_') || str_starts_with($name, 'ux_') || 'app_logout' === $name
-                || str_starts_with($name, 'api_') || str_starts_with($name, 'oauth')) {
+                || 'portal_logout' === $name || str_starts_with($name, 'api_') || str_starts_with($name, 'oauth')) {
                 continue;
             }
 
@@ -159,12 +177,67 @@ final class RouteSmokeTest extends WebTestCase
                 $parameters['id'] = $ids[self::idPrefixFor($name)];
             }
 
+            if (str_contains($route->getPath(), '{step}')) {
+                $parameters['step'] = PortalStep::About->value;
+            }
+
             $urls[$name] = $router->generate($name, $parameters);
         }
 
         self::assertNotEmpty($urls, 'The router returned no walkable GET routes.');
 
         return $urls;
+    }
+
+    /**
+     * Every staff screen lives under /admin, and the root belongs to the
+     * volunteer portal (ADR 0053). A staff controller left outside
+     * src/Controller/Admin/ would land at the root, under the volunteers'
+     * firewall: this is where that shows.
+     */
+    #[Test]
+    public function everyStaffRouteLivesUnderAdmin(): void
+    {
+        $client = static::createClient();
+        $router = $client->getContainer()->get('router');
+        self::assertInstanceOf(RouterInterface::class, $router);
+
+        foreach ($router->getRouteCollection() as $name => $route) {
+            $path = $route->getPath();
+            // The portal, the API, MCP and OAuth stay at the root on purpose,
+            // and so do the framework's and UX's own routes.
+            if (str_starts_with($name, 'portal_') || str_starts_with($name, '_') || str_starts_with($name, 'ux_')
+                || str_starts_with($name, 'api_') || str_starts_with($name, 'oauth')
+                || 1 === preg_match('#^/(api|mcp|\.well-known|authorize|token|device-code)(/|$)#', $path)) {
+                continue;
+            }
+
+            self::assertStringStartsWith('/admin', $path, \sprintf('Route "%s" (%s) is a staff screen outside /admin: move its controller to src/Controller/Admin/.', $name, $path));
+        }
+    }
+
+    /**
+     * The portal's routes answer the same to anyone outside its own firewall,
+     * staff or anonymous: the front door sends to the sign-up, sign-up,
+     * privacy notice and login are public, and everything else asks a
+     * volunteer to log in (ADR 0052, ADR 0053). True when $name is one of
+     * them, and its response was asserted.
+     */
+    private static function assertPortalRoute(string $name, string $url): bool
+    {
+        if (!str_starts_with($name, 'portal_')) {
+            return false;
+        }
+
+        if ('portal_home' === $name) {
+            self::assertResponseRedirects('/join', message: 'The front door sends anyone not signed in as a volunteer to the sign-up.');
+        } elseif (\in_array($name, ['portal_join', 'portal_privacy', 'portal_login'], true)) {
+            self::assertResponseIsSuccessful(\sprintf('Portal route "%s" (%s) must stay public.', $name, $url));
+        } else {
+            self::assertResponseRedirects('/login', message: \sprintf('Portal route "%s" (%s) is reachable without a volunteer login.', $name, $url));
+        }
+
+        return true;
     }
 
     private static function idPrefixFor(string $routeName): string

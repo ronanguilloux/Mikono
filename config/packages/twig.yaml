@@ -5,6 +5,12 @@ twig:
         # Categorical chart colours in fixed order (brand-600 first), checked
         # with the dataviz skill's validator on a light surface. Three sit
         # under 3:1 contrast, so every chart using them prints its labels.
+        # Who a signed-in volunteer can contact (ADR 0052). From env, so the
+        # Volunteer Manager's number never lands in this public repository.
+        portal_contact:
+            name: '%env(PORTAL_CONTACT_NAME)%'
+            whatsapp: '%env(PORTAL_CONTACT_WHATSAPP)%'
+            email: '%env(PORTAL_CONTACT_EMAIL)%'
         chart_palette: ['#0085a6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948']
 
 when@test:

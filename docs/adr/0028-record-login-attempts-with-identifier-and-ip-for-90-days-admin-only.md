@@ -1,6 +1,6 @@
 # 0028. Record login attempts, with identifier and IP, for 90 days, admin-only
 
-Date: 2026-10-17
+Date: 2026-12-05
 
 ## Status
 
@@ -48,6 +48,13 @@ table exists for.
 Symfony's `LoginSuccessEvent` and `LoginFailureEvent`. Throttled attempts
 also arrive as `LoginFailureEvent`, which is how throttled failures become
 visible.
+
+It records the `main` firewall's sign-ins only. Those events fire for
+every authenticator, so without that check each `/mcp` token check would
+count as a staff sign-in. Volunteer sign-ins on the `portal` firewall are
+not recorded in `login_attempt`, a choice the volunteer password-reset work
+revisits
+([ADR 0052](0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md)).
 
 **3. The identifier is stored as typed, whether or not it matches an
 account.** This shows repeated failures against real addresses and probes

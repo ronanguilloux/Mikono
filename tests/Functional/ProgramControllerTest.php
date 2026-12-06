@@ -33,7 +33,7 @@ final class ProgramControllerTest extends WebTestCase
         ActivityTypeFactory::createOne(['name' => 'Computer tuition']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/programs/new');
+        $crawler = $client->request('GET', '/admin/programs/new');
         $form = $crawler->selectButton('Save')->form([
             'program_form[name]' => 'Computer Tuition',
             'program_form[project]' => (string) $project->getId(),
@@ -48,7 +48,7 @@ final class ProgramControllerTest extends WebTestCase
         $types[0]->tick();
         $client->submit($form);
 
-        self::assertResponseRedirects('/programs');
+        self::assertResponseRedirects('/admin/programs');
         $crawler = $client->followRedirect();
         $row = $crawler->filter('table tbody tr')->first()->text();
         self::assertStringContainsString('Computer Tuition', $row);
@@ -64,7 +64,7 @@ final class ProgramControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/programs/new');
+        $crawler = $client->request('GET', '/admin/programs/new');
         $client->submit($crawler->selectButton('Save')->form([
             'program_form[name]' => 'Medical camp',
             'program_form[startDate]' => '2026-10-10',
@@ -85,7 +85,7 @@ final class ProgramControllerTest extends WebTestCase
         ProgramFactory::createOne(['name' => 'B Tuition', 'startDate' => new \DateTimeImmutable('2026-09-01')]);
         $client->loginUser(UserFactory::createOne());
 
-        $rows = self::exportedRows($client, '/programs/export.csv?sort=name');
+        $rows = self::exportedRows($client, '/admin/programs/export.csv?sort=name');
 
         self::assertSame(['Always on', 'From 01/09/2026'], array_column($rows, 3));
     }
@@ -126,17 +126,17 @@ final class ProgramControllerTest extends WebTestCase
             "q=a&skill={$maths->getId()}&period=ended" => [],
         ] as $query => $expected) {
             if ([] === $expected) {
-                $client->request('GET', "/programs?{$query}");
+                $client->request('GET', "/admin/programs?{$query}");
                 self::assertSelectorTextContains('body', 'No programs match these filters.');
             } else {
-                self::assertSame($expected, $names("/programs?{$query}&sort=name"), $query);
+                self::assertSame($expected, $names("/admin/programs?{$query}&sort=name"), $query);
             }
-            self::assertSame($expected, array_column(self::exportedRows($client, "/programs/export.csv?{$query}&sort=name"), 0), $query);
+            self::assertSame($expected, array_column(self::exportedRows($client, "/admin/programs/export.csv?{$query}&sort=name"), 0), $query);
         }
 
         // Malformed or unknown input degrades to no filter (ADR 0023).
         foreach (['q[]=x', 'period=foo', 'skill[]=1', 'project=abc', 'group=999999'] as $query) {
-            $crawler = $client->request('GET', "/programs?{$query}");
+            $crawler = $client->request('GET', "/admin/programs?{$query}");
             self::assertResponseIsSuccessful();
             self::assertCount(4, $crawler->filter('table tbody tr'), $query);
         }
@@ -149,10 +149,10 @@ final class ProgramControllerTest extends WebTestCase
         ProgramFactory::createOne(['name' => 'Medical camp']);
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('GET', '/programs');
+        $client->request('GET', '/admin/programs');
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects('/programs');
+        self::assertResponseRedirects('/admin/programs');
         self::assertSame(0, self::getContainer()->get(ProgramRepository::class)->count([]));
     }
 
@@ -162,7 +162,7 @@ final class ProgramControllerTest extends WebTestCase
         $client = static::createClient();
         $program = ProgramFactory::createOne(['name' => 'School support']);
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/programs');
+        $client->request('GET', '/admin/programs');
 
         // A tab opened before the activity existed still offers Delete.
         ActivityFactory::createOne(['program' => $program]);
@@ -170,7 +170,7 @@ final class ProgramControllerTest extends WebTestCase
         $client->followRedirect();
 
         self::assertSelectorTextContains('body', 'Cannot delete School support — 1 activity belongs to it.');
-        $crawler = $client->request('GET', '/programs');
+        $crawler = $client->request('GET', '/admin/programs');
         self::assertCount(0, $crawler->filter('table tbody form'));
         self::assertCount(1, $crawler->filter('table tbody [aria-disabled="true"]'));
     }
@@ -184,7 +184,7 @@ final class ProgramControllerTest extends WebTestCase
         BeneficiaryGroupFactory::createOne(['name' => 'Families']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/programs/{$program->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/programs/{$program->getId()}/edit");
         $form = $crawler->selectButton('Save')->form();
         $groups = $form['program_form[beneficiaryGroups]'];
         self::assertIsArray($groups);
@@ -197,7 +197,7 @@ final class ProgramControllerTest extends WebTestCase
         $client->submit($form);
         self::assertResponseRedirects();
 
-        $crawler = $client->request('GET', '/programs');
+        $crawler = $client->request('GET', '/admin/programs');
         self::assertStringContainsString('Adolescent girls', $crawler->filter('tr:contains("Mentoring")')->text());
         self::assertStringNotContainsString('Families', $crawler->filter('tr:contains("Mentoring")')->text());
     }
@@ -217,7 +217,7 @@ final class ProgramControllerTest extends WebTestCase
         $otherProject = ProjectFactory::createOne();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/programs/{$program->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/programs/{$program->getId()}/edit");
         $form = $crawler->selectButton('Save')->form([
             'program_form[project]' => (string) $otherProject->getId(),
             'program_form[startDate]' => '2026-09-01',
@@ -243,9 +243,9 @@ final class ProgramControllerTest extends WebTestCase
         $program = ProgramFactory::createOne();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/programs');
+        $crawler = $client->request('GET', '/admin/programs');
 
-        self::assertSame("/matches?program={$program->getId()}", $crawler->filter('table')->selectLink('Matches')->attr('href'));
+        self::assertSame("/admin/matches?program={$program->getId()}", $crawler->filter('table')->selectLink('Matches')->attr('href'));
     }
 
     #[Test]
@@ -255,11 +255,11 @@ final class ProgramControllerTest extends WebTestCase
         $program = ProgramFactory::createOne(['name' => 'Medical camp']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/programs/' . $program->getId() . '/edit');
+        $crawler = $client->request('GET', '/admin/programs/' . $program->getId() . '/edit');
         $client->submit($crawler->selectButton('Save')->form(['program_form[volunteersNeeded]' => '-1']));
         self::assertResponseStatusCodeSame(422);
 
-        $crawler = $client->request('GET', '/programs/' . $program->getId() . '/edit');
+        $crawler = $client->request('GET', '/admin/programs/' . $program->getId() . '/edit');
         $client->submit($crawler->selectButton('Save')->form(['program_form[volunteersNeeded]' => '4']));
         self::assertResponseRedirects();
         ProgramFactory::assert()->exists(['name' => 'Medical camp', 'volunteersNeeded' => 4]);
@@ -272,9 +272,9 @@ final class ProgramControllerTest extends WebTestCase
         $program = ProgramFactory::createOne(['name' => 'Reading club']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/programs');
+        $crawler = $client->request('GET', '/admin/programs');
 
-        self::assertSame(sprintf('/programs/%d', $program->getId()), $crawler->filter('table a:contains("Reading club")')->attr('href'));
+        self::assertSame(sprintf('/admin/programs/%d', $program->getId()), $crawler->filter('table a:contains("Reading club")')->attr('href'));
     }
 
     #[Test]
@@ -297,7 +297,7 @@ final class ProgramControllerTest extends WebTestCase
         ActivityFactory::createOne(['date' => $today]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', sprintf('/programs/%d', $program->getId()));
+        $crawler = $client->request('GET', sprintf('/admin/programs/%d', $program->getId()));
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Reading club');
@@ -312,7 +312,7 @@ final class ProgramControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-program-types] tbody', 'Tutoring');
         $volunteer = $crawler->filter('[data-program-volunteers] tbody tr td')->each(static fn($td): string => trim($td->text()));
         self::assertSame(['Amina Otieno', '2', '1.5'], \array_slice($volunteer, 0, 3));
-        self::assertSame(sprintf('/volunteers/%d', $amina->getId()), $crawler->filter('[data-program-volunteers] tbody a')->attr('href'));
+        self::assertSame(sprintf('/admin/volunteers/%d', $amina->getId()), $crawler->filter('[data-program-volunteers] tbody a')->attr('href'));
         self::assertCount(2, $crawler->filter('[data-program-activities] tbody tr'), 'not another program\'s');
         self::assertSelectorTextContains('[data-program-activities] tbody tr:first-child', 'Planned');
         // Amina counts once this month, however many days she worked.
@@ -326,7 +326,7 @@ final class ProgramControllerTest extends WebTestCase
         $program = ProgramFactory::createOne();
         ActivityFactory::createMany(26, ['program' => $program]);
         $client->loginUser(UserFactory::createOne());
-        $path = sprintf('/programs/%d', $program->getId());
+        $path = sprintf('/admin/programs/%d', $program->getId());
 
         $crawler = $client->request('GET', $path . '?volunteersPage=2');
 

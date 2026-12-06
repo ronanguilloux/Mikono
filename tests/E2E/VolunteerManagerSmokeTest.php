@@ -38,7 +38,7 @@ final class VolunteerManagerSmokeTest extends PantherTestCase
         // Turbo Drive intercepts every form submission and swaps the page in
         // asynchronously, so each submit needs an explicit wait for the
         // resulting navigation before asserting on the new page.
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/admin/login');
         $form = $crawler->selectButton('Sign in')->form([
             '_username' => 'e2e@example.test',
             '_password' => 'password-1234',
@@ -48,7 +48,7 @@ final class VolunteerManagerSmokeTest extends PantherTestCase
         $client->waitForVisibility('#today-heading');
         self::assertSelectorTextContains('#today-heading', "Today's roster");
 
-        $crawler = $client->request('GET', '/volunteers/new');
+        $crawler = $client->request('GET', '/admin/volunteers/new');
         $form = $crawler->selectButton('Save')->form([
             'volunteer_form[firstName]' => 'Ronan',
             'volunteer_form[lastName]' => 'Guilloux',
@@ -70,7 +70,7 @@ final class VolunteerManagerSmokeTest extends PantherTestCase
         // Arrive the way the volunteer page's "Log activity" does, with the
         // volunteer ticked: the checkboxes sit in a hidden list behind the
         // typeahead, where WebDriver can't click them.
-        $client->request('GET', '/activities/new?volunteer=' . $volunteer->getId());
+        $client->request('GET', '/admin/activities/new?volunteer=' . $volunteer->getId());
         $client->executeScript(
             sprintf("document.querySelector('input[name=\"batch_activity_form[date]\"]').value = '%s';", new \DateTimeImmutable('today')->format('Y-m-d')),
         );
@@ -118,13 +118,13 @@ final class VolunteerManagerSmokeTest extends PantherTestCase
         $client->findElement(WebDriverBy::id('volunteer-filter'))->clear();
         $client->wait()->until(static fn(RemoteWebDriver $driver) => !str_contains($driver->getCurrentURL(), 'volunteer='));
 
-        $client->request('GET', '/reports/volunteers');
+        $client->request('GET', '/admin/reports/volunteers');
         self::assertSelectorTextContains('body', 'Ronan Guilloux');
 
         // The breakdowns are tabbed now, and unlike the DomCrawler used by the
         // functional tests, Panther reads only what is actually visible — the
         // project name lives on the other tab (and in the print-only panel).
-        $client->request('GET', '/reports/volunteers?tab=project');
+        $client->request('GET', '/admin/reports/volunteers?tab=project');
         self::assertSelectorTextContains('body', 'Bright Achievers');
 
         $client->getWebDriver()->manage()->window()->setSize(new WebDriverDimension(375, 812));

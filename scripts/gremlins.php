@@ -20,9 +20,9 @@ if (isset($options['help'])) {
 
         Usage: docker compose exec php php scripts/gremlins.php [options]
 
-          --path=/activities/new  Page to attack (default: /)
+          --path=/admin/activities/new  Page to attack (default: /admin)
           --base-url=https://localhost  localhost only — see the warning below
-          --login                       Perform the /login form flow first
+          --login                       Perform the /admin/login (staff) form flow first
           --email=...                   Required with --login unless PANTHER_LOGIN_EMAIL is set
           --password=...                Required with --login unless PANTHER_LOGIN_PASSWORD is set
           --seed=1                      Randomizer seed, so a crash is reproducible (default: 1)
@@ -59,7 +59,7 @@ $single = static function (array $options, string $key): ?string {
     return \is_array($value) ? (string) end($value) : (string) $value;
 };
 
-$path = $single($options, 'path') ?? '/';
+$path = $single($options, 'path') ?? '/admin';
 $baseUrl = $single($options, 'base-url') ?? 'https://localhost';
 $doLogin = \array_key_exists('login', $options);
 $email = $single($options, 'email') ?? (getenv('PANTHER_LOGIN_EMAIL') ?: null);
@@ -102,14 +102,14 @@ $client = Client::createChromeClient(null, null, [], $baseUrl);
 
 try {
     if ($doLogin) {
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/admin/login');
         $form = $crawler->selectButton('Sign in')->form([
             '_username' => $email,
             '_password' => $password,
         ]);
         $client->submit($form);
         $client->wait(10)->until(
-            static fn($driver) => !str_contains($driver->getCurrentURL(), '/login'),
+            static fn($driver) => !str_contains($driver->getCurrentURL(), '/admin/login'),
         );
     }
 

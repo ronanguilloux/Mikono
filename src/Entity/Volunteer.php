@@ -225,6 +225,20 @@ class Volunteer implements Authored
     #[Groups(['volunteer:read'])]
     private ?string $legacyRecord = null;
 
+    // The day the volunteer acknowledged the privacy notice on /join (ADR
+    // 0052); null for everyone recorded by staff until the privacy card adds
+    // a staff-side record.
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    #[Groups(['volunteer:read'])]
+    private ?\DateTimeImmutable $privacyNoticeAcknowledgedAt = null;
+
+    // DPA s.49(1): gender and emergency contacts leave Kenya through the API,
+    // so the portal keeps them empty without this consent, and withdrawing it
+    // clears them (s.32(2)). See ADR 0052.
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    #[Groups(['volunteer:read'])]
+    private ?\DateTimeImmutable $sensitiveDataConsentAt = null;
+
     // Owning side, so Doctrine loads it lazily and list pages never read the
     // bytes; an inverse one-to-one would always be fetched.
     #[ORM\OneToOne(targetEntity: VolunteerPhoto::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
@@ -553,14 +567,71 @@ class Volunteer implements Authored
      */
     public function isProfileIncomplete(): bool
     {
-        return in_array(null, [
-            $this->nationality,
-            $this->countryOfResidence,
-            $this->dateOfBirth,
-            $this->profession,
-            $this->interests,
-            $this->emergencyContacts,
-        ], true) || $this->skills->isEmpty();
+        return [] !== $this->missingProfileFields();
+    }
+
+    /**
+     * The profile fields still unrecorded, by property name, in form order;
+     * the volunteer's own overview on /profile lists them.
+     *
+     * @return list<string>
+     */
+    public function missingProfileFields(): array
+    {
+        $missing = array_keys(array_filter([
+            'nationality' => $this->nationality,
+            'countryOfResidence' => $this->countryOfResidence,
+            'dateOfBirth' => $this->dateOfBirth,
+            'emergencyContacts' => $this->emergencyContacts,
+            'profession' => $this->profession,
+            'interests' => $this->interests,
+        ], static fn(mixed $value): bool => null === $value));
+
+        if ($this->skills->isEmpty()) {
+            $missing[] = 'skills';
+        }
+
+        return $missing;
+    }
+
+    public function getPrivacyNoticeAcknowledgedAt(): ?\DateTimeImmutable
+    {
+        return $this->privacyNoticeAcknowledgedAt;
+    }
+
+    public function acknowledgePrivacyNotice(\DateTimeImmutable $day): static
+    {
+        $this->privacyNoticeAcknowledgedAt = $day;
+
+        return $this;
+    }
+
+    public function getSensitiveDataConsentAt(): ?\DateTimeImmutable
+    {
+        return $this->sensitiveDataConsentAt;
+    }
+
+    public function hasSensitiveDataConsent(): bool
+    {
+        return null !== $this->sensitiveDataConsentAt;
+    }
+
+    /** Keeps the first consent date when it is given again. */
+    public function giveSensitiveDataConsent(\DateTimeImmutable $day): static
+    {
+        $this->sensitiveDataConsentAt ??= $day;
+
+        return $this;
+    }
+
+    /** s.32(2): withdrawing consent removes the data it covered. */
+    public function withdrawSensitiveDataConsent(): static
+    {
+        $this->sensitiveDataConsentAt = null;
+        $this->gender = null;
+        $this->emergencyContacts = null;
+
+        return $this;
     }
 
     public function getPhoto(): ?VolunteerPhoto

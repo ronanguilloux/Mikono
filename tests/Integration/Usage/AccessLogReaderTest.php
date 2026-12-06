@@ -70,7 +70,7 @@ final class AccessLogReaderTest extends KernelTestCase
     public function recordIdsCollapseIntoOneRowPerRoutePattern(): void
     {
         $report = self::read();
-        $row = self::row($report, 'GET', '/volunteers/{id}/edit');
+        $row = self::row($report, 'GET', '/admin/volunteers/{id}/edit');
 
         // Two different volunteers edited, one row.
         self::assertSame(2, $row['views']);
@@ -85,9 +85,9 @@ final class AccessLogReaderTest extends KernelTestCase
     {
         $paths = array_column(self::read()['rows'], 'path');
 
-        self::assertNotContains('/volunteers/12/edit', $paths);
-        self::assertNotContains('/volunteers/13/edit', $paths);
-        self::assertContains('/volunteers/{id}/edit', $paths);
+        self::assertNotContains('/admin/volunteers/12/edit', $paths);
+        self::assertNotContains('/admin/volunteers/13/edit', $paths);
+        self::assertContains('/admin/volunteers/{id}/edit', $paths);
     }
 
     /**
@@ -101,7 +101,7 @@ final class AccessLogReaderTest extends KernelTestCase
 
         self::assertSame(1, $report['prefetched']);
         // The prefetched line was the only hit on /volunteers/{id}.
-        self::assertNull(self::maybeRow($report, 'GET', '/volunteers/{id}'));
+        self::assertNull(self::maybeRow($report, 'GET', '/admin/volunteers/{id}'));
     }
 
     /**
@@ -123,7 +123,7 @@ final class AccessLogReaderTest extends KernelTestCase
     public function aFourTwentyTwoCountsAsARejectedSubmission(): void
     {
         $report = self::read();
-        $row = self::row($report, 'POST', '/volunteers/new');
+        $row = self::row($report, 'POST', '/admin/volunteers/new');
 
         self::assertSame(2, $row['views']);
         self::assertSame(1, $row['rejected'], 'the 302 saved, the 422 was redisplayed');
@@ -141,7 +141,7 @@ final class AccessLogReaderTest extends KernelTestCase
     {
         $report = self::read();
 
-        self::assertSame(0, self::row($report, 'POST', '/volunteers/new')['clientErrors']);
+        self::assertSame(0, self::row($report, 'POST', '/admin/volunteers/new')['clientErrors']);
         // The only 4xx left in the fixture is /favicon.ico, which has no route
         // behind it and so never reaches a bucket at all.
         self::assertSame(0, $report['clientErrors']);
@@ -157,15 +157,15 @@ final class AccessLogReaderTest extends KernelTestCase
     {
         $report = self::read('access-log-via-sample.ndjson');
 
-        self::assertSame(1, self::row($report, 'GET', '/activities/new · via matches_skills')['views']);
-        $post = self::row($report, 'POST', '/activities/new · via matches_skills');
+        self::assertSame(1, self::row($report, 'GET', '/admin/activities/new · via matches_skills')['views']);
+        $post = self::row($report, 'POST', '/admin/activities/new · via matches_skills');
         self::assertSame(2, $post['views']);
         self::assertSame(1, $post['rejected'], 'the 303 saved, the 422 was redisplayed');
-        self::assertSame(2, self::row($report, 'GET', '/activities/new')['views'], 'untagged, and via=Bad-1');
+        self::assertSame(2, self::row($report, 'GET', '/admin/activities/new')['views'], 'untagged, and via=Bad-1');
         // The experience-tagged line was a hover prefetch.
-        self::assertNull(self::maybeRow($report, 'GET', '/activities/new · via matches_experience'));
+        self::assertNull(self::maybeRow($report, 'GET', '/admin/activities/new · via matches_experience'));
         self::assertEqualsCanonicalizing(
-            ['/activities/new', '/activities/new · via matches_skills', '/activities/new · via matches_skills'],
+            ['/admin/activities/new', '/admin/activities/new · via matches_skills', '/admin/activities/new · via matches_skills'],
             array_column($report['rows'], 'path'),
             'no id from the query string reaches a label',
         );
@@ -181,7 +181,7 @@ final class AccessLogReaderTest extends KernelTestCase
     {
         $report = self::read();
 
-        self::assertNull(self::maybeRow($report, 'POST', '/usage/event'));
+        self::assertNull(self::maybeRow($report, 'POST', '/admin/usage/event'));
         // Counted as unrouted rather than silently vanishing: assets, favicon
         // and this one.
         self::assertSame(3, $report['unrouted']);
@@ -206,7 +206,7 @@ final class AccessLogReaderTest extends KernelTestCase
     {
         $report = self::read();
 
-        self::assertSame(1, self::row($report, 'GET', '/reports/volunteers')['serverErrors']);
+        self::assertSame(1, self::row($report, 'GET', '/admin/reports/volunteers')['serverErrors']);
         self::assertSame(1, $report['serverErrors']);
     }
 
@@ -216,14 +216,14 @@ final class AccessLogReaderTest extends KernelTestCase
         $report = self::read();
 
         self::assertSame(1, $report['mobile']);
-        self::assertSame(1, self::row($report, 'GET', '/activities')['mobile']);
+        self::assertSame(1, self::row($report, 'GET', '/admin/activities')['mobile']);
     }
 
     #[Test]
     public function p95IsTheSlowEndOfTheRouteNotItsAverage(): void
     {
         // Two samples, 0.1s and 0.5s: nearest-rank p95 is the slower one.
-        self::assertEqualsWithDelta(0.5, self::row(self::read(), 'GET', '/volunteers/{id}/edit')['p95'], 0.0001);
+        self::assertEqualsWithDelta(0.5, self::row(self::read(), 'GET', '/admin/volunteers/{id}/edit')['p95'], 0.0001);
     }
 
     /**
@@ -252,11 +252,11 @@ final class AccessLogReaderTest extends KernelTestCase
         $later = self::read(self::DAYS_FIXTURE, self::days('2026-08-30', '2026-08-31'));
 
         // The 2.5s edit was on the 29th, the 0.1s one on the 30th.
-        self::assertSame(2, self::row($all, 'GET', '/volunteers/{id}/edit')['views']);
-        self::assertEqualsWithDelta(2.5, self::row($all, 'GET', '/volunteers/{id}/edit')['p95'], 0.0001);
+        self::assertSame(2, self::row($all, 'GET', '/admin/volunteers/{id}/edit')['views']);
+        self::assertEqualsWithDelta(2.5, self::row($all, 'GET', '/admin/volunteers/{id}/edit')['p95'], 0.0001);
 
-        self::assertSame(1, self::row($later, 'GET', '/volunteers/{id}/edit')['views']);
-        self::assertEqualsWithDelta(0.1, self::row($later, 'GET', '/volunteers/{id}/edit')['p95'], 0.0001);
+        self::assertSame(1, self::row($later, 'GET', '/admin/volunteers/{id}/edit')['views']);
+        self::assertEqualsWithDelta(0.1, self::row($later, 'GET', '/admin/volunteers/{id}/edit')['p95'], 0.0001);
     }
 
     /**

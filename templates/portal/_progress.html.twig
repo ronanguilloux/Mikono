@@ -1,0 +1,14 @@
+{# "Step n of 6" and a link per page, so a volunteer can jump to any of them. #}
+<nav aria-label="Profile pages" class="mb-6">
+    <p class="mb-2 text-sm text-slate-600">Step {{ step.position }} of {{ steps|length }}</p>
+    <div class="mb-3 h-2 rounded-full bg-slate-200" aria-hidden="true">
+        <div class="h-2 rounded-full bg-brand-600" style="width: {{ (100 * step.position / steps|length)|round }}%"></div>
+    </div>
+    <ol class="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+        {% for s in steps %}
+            <li>
+                <a href="{{ path('portal_section', {step: s.value}) }}" {% if s == step %}aria-current="step" class="font-semibold text-brand-900"{% else %}class="text-brand-700 hover:underline"{% endif %}>{{ s.position }}. {{ s.label }}</a>
+            </li>
+        {% endfor %}
+    </ol>
+</nav>

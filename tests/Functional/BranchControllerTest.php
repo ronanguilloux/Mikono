@@ -36,11 +36,11 @@ final class BranchControllerTest extends WebTestCase
         BranchFactory::createOne(['name' => 'AAA Test branch']);
         $client->loginUser(UserFactory::createOne());
 
-        $sorted = self::exportedRows($client, '/branches/export.csv?sort=name&direction=desc');
+        $sorted = self::exportedRows($client, '/admin/branches/export.csv?sort=name&direction=desc');
         self::assertCount(6, $sorted);
         self::assertSame('AAA Test branch', $sorted[5][0]);
 
-        $whole = self::exportedRows($client, '/branches/export.csv');
+        $whole = self::exportedRows($client, '/admin/branches/export.csv');
         self::assertCount(6, $whole);
         self::assertSame('AAA Test branch', $whole[0][0]);
     }
@@ -50,7 +50,7 @@ final class BranchControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/branches');
+        $crawler = $client->request('GET', '/admin/branches');
 
         self::assertResponseIsSuccessful();
         self::assertCount(5, $crawler->filter('table tbody tr'));
@@ -65,7 +65,7 @@ final class BranchControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/branches/new');
+        $crawler = $client->request('GET', '/admin/branches/new');
 
         $client->submit($crawler->selectButton('Save')->form([
             'branch_form[name]' => 'Kisumu',
@@ -74,7 +74,7 @@ final class BranchControllerTest extends WebTestCase
             'branch_form[programFocus]' => 'Lake-side education.',
         ]));
 
-        self::assertResponseRedirects('/branches');
+        self::assertResponseRedirects('/admin/branches');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Kisumu was added.');
         self::assertSelectorTextContains('table', 'Milimani');
@@ -85,7 +85,7 @@ final class BranchControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/branches/new');
+        $crawler = $client->request('GET', '/admin/branches/new');
 
         $client->submit($crawler->selectButton('Save')->form([
             'branch_form[name]' => '',
@@ -101,14 +101,14 @@ final class BranchControllerTest extends WebTestCase
         $client = static::createClient();
         $branch = BranchFactory::createOne(['name' => 'Kisumu']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/branches/' . $branch->getId() . '/edit');
+        $crawler = $client->request('GET', '/admin/branches/' . $branch->getId() . '/edit');
 
         $client->submit($crawler->selectButton('Save')->form([
             'branch_form[physicalLocation]' => 'Kondele',
             'branch_form[isActive]' => false,
         ]));
 
-        self::assertResponseRedirects('/branches');
+        self::assertResponseRedirects('/admin/branches');
         BranchFactory::assert()->exists(['name' => 'Kisumu', 'physicalLocation' => 'Kondele', 'isActive' => false]);
     }
 
@@ -118,12 +118,12 @@ final class BranchControllerTest extends WebTestCase
         $client = static::createClient();
         BranchFactory::createOne(['name' => 'Aardvark Branch']);
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/branches');
+        $client->request('GET', '/admin/branches');
 
         // Sorted by name, the new branch is the first row's Delete form.
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects('/branches');
+        self::assertResponseRedirects('/admin/branches');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Aardvark Branch was deleted.');
         BranchFactory::assert()->count(5);
@@ -136,9 +136,9 @@ final class BranchControllerTest extends WebTestCase
         $branch = BranchFactory::createOne();
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('POST', '/branches/' . $branch->getId() . '/delete', ['_token' => 'forged']);
+        $client->request('POST', '/admin/branches/' . $branch->getId() . '/delete', ['_token' => 'forged']);
 
-        self::assertResponseRedirects('/branches');
+        self::assertResponseRedirects('/admin/branches');
         BranchFactory::assert()->count(6);
     }
 
@@ -149,10 +149,10 @@ final class BranchControllerTest extends WebTestCase
         BranchFactory::createMany(21);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/branches');
+        $crawler = $client->request('GET', '/admin/branches');
         self::assertCount(25, $crawler->filter('table tbody tr'));
 
-        $crawler = $client->request('GET', '/branches?page=2');
+        $crawler = $client->request('GET', '/admin/branches?page=2');
         self::assertCount(1, $crawler->filter('table tbody tr'));
     }
 
@@ -162,11 +162,11 @@ final class BranchControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/branches?sort=name&direction=desc');
+        $crawler = $client->request('GET', '/admin/branches?sort=name&direction=desc');
         // SQLite's binary collation: "Uganda" sorts after "USA (Global)".
         self::assertStringContainsString('Uganda', $crawler->filter('table tbody tr')->first()->text());
 
-        $crawler = $client->request('GET', '/branches?sort=name&direction=asc');
+        $crawler = $client->request('GET', '/admin/branches?sort=name&direction=asc');
         self::assertStringContainsString('Mombasa', $crawler->filter('table tbody tr')->first()->text());
     }
 
@@ -175,7 +175,7 @@ final class BranchControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/branches?sort=programFocus&direction=desc');
+        $crawler = $client->request('GET', '/admin/branches?sort=programFocus&direction=desc');
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Mombasa', $crawler->filter('table tbody tr')->first()->text());
@@ -189,7 +189,7 @@ final class BranchControllerTest extends WebTestCase
         StayFactory::createOne(['branch' => $branch]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/branches');
+        $crawler = $client->request('GET', '/admin/branches');
 
         self::assertStringContainsString(
             'Cannot delete Aardvark Branch — 1 stay or project points to it.',
@@ -203,12 +203,12 @@ final class BranchControllerTest extends WebTestCase
         $client = static::createClient();
         $branch = BranchFactory::createOne(['name' => 'Aardvark Branch']);
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/branches');
+        $client->request('GET', '/admin/branches');
 
         StayFactory::createOne(['branch' => $branch]);
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects('/branches');
+        self::assertResponseRedirects('/admin/branches');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Cannot delete Aardvark Branch');
         BranchFactory::assert()->count(6);
@@ -222,7 +222,7 @@ final class BranchControllerTest extends WebTestCase
         ProjectFactory::createOne(['branch' => $branch]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/branches');
+        $crawler = $client->request('GET', '/admin/branches');
 
         self::assertStringContainsString(
             'Cannot delete Aardvark Branch — 1 stay or project points to it.',
@@ -237,13 +237,13 @@ final class BranchControllerTest extends WebTestCase
         $branch = BranchFactory::createOne(['name' => 'Kisumu']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/branches/' . $branch->getId() . '/edit');
+        $crawler = $client->request('GET', '/admin/branches/' . $branch->getId() . '/edit');
         $client->submit($crawler->selectButton('Save')->form(['branch_form[capacity]' => '0']));
         self::assertResponseStatusCodeSame(422);
 
-        $crawler = $client->request('GET', '/branches/' . $branch->getId() . '/edit');
+        $crawler = $client->request('GET', '/admin/branches/' . $branch->getId() . '/edit');
         $client->submit($crawler->selectButton('Save')->form(['branch_form[capacity]' => '12']));
-        self::assertResponseRedirects('/branches');
+        self::assertResponseRedirects('/admin/branches');
         BranchFactory::assert()->exists(['name' => 'Kisumu', 'capacity' => 12]);
     }
 
@@ -254,9 +254,9 @@ final class BranchControllerTest extends WebTestCase
         $mombasa = BranchFactory::find(['name' => 'Mombasa']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/branches');
+        $crawler = $client->request('GET', '/admin/branches');
 
-        self::assertSame(sprintf('/branches/%d', $mombasa->getId()), $crawler->filter('table a:contains("Mombasa")')->attr('href'));
+        self::assertSame(sprintf('/admin/branches/%d', $mombasa->getId()), $crawler->filter('table a:contains("Mombasa")')->attr('href'));
     }
 
     #[Test]
@@ -280,7 +280,7 @@ final class BranchControllerTest extends WebTestCase
         StayFactory::createOne(['branch' => $mombasa, 'startDate' => $today->modify('+3 months'), 'endDate' => $today->modify('+4 months')]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', sprintf('/branches/%d', $mombasa->getId()));
+        $crawler = $client->request('GET', sprintf('/admin/branches/%d', $mombasa->getId()));
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Mombasa');
@@ -304,7 +304,7 @@ final class BranchControllerTest extends WebTestCase
         // Without a stay of their own, each volunteer's activity gets one at the project's branch.
         ActivityFactory::createMany(26, ['project' => $project, 'volunteer' => VolunteerFactory::new()->withoutStay()]);
         $client->loginUser(UserFactory::createOne());
-        $path = sprintf('/branches/%d', $mombasa->getId());
+        $path = sprintf('/admin/branches/%d', $mombasa->getId());
 
         $crawler = $client->request('GET', $path);
 

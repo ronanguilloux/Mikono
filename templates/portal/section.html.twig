@@ -1,0 +1,71 @@
+{#
+    One page of the volunteer's own profile (ADR 0052). Saved on its own, so a
+    lost connection or an upload error costs this page at most.
+#}
+{% extends 'portal/_layout.html.twig' %}
+{% form_theme form 'portal/_form_theme.html.twig' %}
+
+{% block portal_title %}{{ step.label }}{% endblock %}
+
+{% block portal_body %}
+    <p class="mb-4 text-sm"><a href="{{ path('portal_profile') }}" class="text-brand-700 hover:underline">← Your profile</a></p>
+
+    {{ include('portal/_progress.html.twig') }}
+
+    <h1 class="mb-1 text-2xl font-semibold">{{ step.label }}</h1>
+    <p class="mb-6 text-slate-700">{{ step.intro }}</p>
+
+    {{ form_start(form, {attr: {class: 'rounded-lg border border-slate-200 bg-white p-4', novalidate: 'novalidate', 'data-controller': 'consent-gate'}}) }}
+        {{ form_errors(form) }}
+
+        {% if step.value == 'stay' %}
+            <fieldset class="mb-6 rounded-md border border-slate-200 p-3">
+                <legend class="px-1 text-sm font-semibold">When do you plan to come?</legend>
+                {% if form.stay is defined %}
+                    <p class="mb-3 text-xs text-slate-600">
+                        Leave this empty if you don't know yet. Once saved, your dates can only be
+                        changed by the Volunteer Manager, who will confirm them with you.
+                    </p>
+                    {{ form_errors(form.stay) }}
+                    {{ form_widget(form.stay) }}
+                {% elseif stay %}
+                    <dl class="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1 text-sm">
+                        <dt class="text-slate-600">Branch</dt><dd>{{ stay.branch.name }}</dd>
+                        <dt class="text-slate-600">From</dt><dd>{{ stay.startDate|date('j F Y') }}</dd>
+                        <dt class="text-slate-600">To</dt><dd>{{ stay.endDate|date('j F Y') }}</dd>
+                    </dl>
+                    <p class="mt-2 text-xs text-slate-600">
+                        {{ stay.selfDeclared ? 'Waiting for the Volunteer Manager to confirm.' : 'Confirmed by UCESCO.' }}
+                        To change these dates, contact the Volunteer Manager (below).
+                    </p>
+                {% endif %}
+            </fieldset>
+        {% endif %}
+
+        {% if step.value == 'passport' and maskedPassportNumber %}
+            <p class="mb-2 text-sm text-slate-700">Passport number on file: <span class="font-mono">{{ maskedPassportNumber }}</span>. Leave the box empty to keep it.</p>
+        {% endif %}
+        {% if step.value == 'passport' and volunteer.hasPhoto %}
+            <p class="mb-2 text-sm text-slate-700">A photo of you is on file.</p>
+        {% endif %}
+
+        {% for name in step.fields|filter(name => form.children[name] is defined) %}
+            {{ form_row(form.children[name]) }}
+        {% endfor %}
+        {{ form_rest(form) }}
+
+        <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <button type="submit" name="_action" value="continue" class="rounded-md bg-brand-600 px-4 py-3 text-base font-medium text-white hover:bg-brand-700">
+                {{ step.next ? 'Save and continue' : 'Save' }}
+            </button>
+            {% if step.next %}
+                <button type="submit" name="_action" value="finish" class="rounded-md border border-slate-300 bg-white px-4 py-3 text-base font-medium text-slate-700 hover:bg-slate-50">
+                    Save and finish later
+                </button>
+            {% endif %}
+            {% if step.previous %}
+                <a href="{{ path('portal_section', {step: step.previous.value}) }}" class="text-sm text-slate-600 hover:underline">Back, without saving</a>
+            {% endif %}
+        </div>
+    {{ form_end(form) }}
+{% endblock %}

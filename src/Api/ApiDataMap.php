@@ -20,6 +20,7 @@ use App\Entity\Source;
 use App\Entity\Stay;
 use App\Entity\User;
 use App\Entity\Volunteer;
+use App\Entity\VolunteerAccount;
 use App\Entity\VolunteerPhoto;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactoryInterface;
@@ -38,6 +39,7 @@ final readonly class ApiDataMap
     public const array BOXES = [
         'volontaire' => [Volunteer::class, 'Volunteer'],
         'photo' => [VolunteerPhoto::class, 'Photo'],
+        'compte' => [VolunteerAccount::class, 'Volunteer account'],
         'sejour' => [Stay::class, 'Stay'],
         'activite' => [Activity::class, 'Activity'],
         'achievement' => [Achievement::class, 'Achievement'],
@@ -56,7 +58,7 @@ final readonly class ApiDataMap
     /** Sensitive personal data as ADR 0034 rule 2 names it. */
     public const array SENSITIVE_FIELDS = [Volunteer::class => ['emergencyContacts', 'gender']];
 
-    private const array ABOUT_A_PERSON = [VolunteerPhoto::class, Stay::class, Activity::class, Achievement::class, User::class, Escort::class];
+    private const array ABOUT_A_PERSON = [VolunteerPhoto::class, VolunteerAccount::class, Stay::class, Activity::class, Achievement::class, User::class, Escort::class];
 
     /** Served by /api/volunteers/{id}/photo, so no group shows it. */
     private const array ALSO_READABLE = [Volunteer::class => ['photo'], VolunteerPhoto::class => ['image']];

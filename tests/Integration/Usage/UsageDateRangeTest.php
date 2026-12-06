@@ -28,7 +28,7 @@ final class UsageDateRangeTest extends TestCase
     private static function fromQuery(string $query): UsageDateRange
     {
         return UsageDateRange::fromRequest(
-            Request::create('/usage?' . $query),
+            Request::create('/admin/usage?' . $query),
             new \DateTimeImmutable(self::TODAY),
         );
     }

@@ -83,6 +83,13 @@ class Stay implements Authored
     #[Groups(['stay:read'])]
     private Collection $achievements;
 
+    // Null while a stay the volunteer declared on the portal waits for a staff
+    // save, which is what confirms it (ADR 0052). Every other stay is born
+    // confirmed, so a new staff write path needs nothing.
+    #[ORM\Column(nullable: true)]
+    #[Groups(['stay:read'])]
+    private ?\DateTimeImmutable $confirmedAt;
+
     #[ORM\Column]
     #[Groups(['stay:read'])]
     private \DateTimeImmutable $createdAt;
@@ -96,6 +103,36 @@ class Stay implements Authored
         $this->achievements = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = new \DateTimeImmutable();
+        $this->confirmedAt = $this->createdAt;
+    }
+
+    /**
+     * A stay the volunteer declares themselves, on the portal. Not named
+     * selfDeclared(): Twig would call it for `stay.selfDeclared` before
+     * reaching isSelfDeclared(), and a new Stay is always truthy.
+     */
+    public static function declaredByVolunteer(): self
+    {
+        $stay = new self();
+        $stay->confirmedAt = null;
+
+        return $stay;
+    }
+
+    public function getConfirmedAt(): ?\DateTimeImmutable
+    {
+        return $this->confirmedAt;
+    }
+
+    public function isSelfDeclared(): bool
+    {
+        return null === $this->confirmedAt;
+    }
+
+    /** Any staff save of the stay confirms it; a later one keeps the first date. */
+    public function confirm(): void
+    {
+        $this->confirmedAt ??= new \DateTimeImmutable();
     }
 
     public function getId(): ?int

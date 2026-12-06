@@ -22,9 +22,9 @@ if (isset($options['help'])) {
 
         Usage: docker compose exec php php scripts/panther-screenshot.php [options]
 
-          --path=/reports/volunteers Path to navigate to (default: /)
+          --path=/admin/reports/volunteers Path to navigate to (default: /)
           --base-url=https://localhost
-          --login                    Perform the /login form flow first
+          --login                    Perform the /admin/login (staff) form flow first
           --email=...                Required with --login unless PANTHER_LOGIN_EMAIL is set
           --password=...             Required with --login unless PANTHER_LOGIN_PASSWORD is set
           --width=375 --height=812   Resize the viewport (e.g. for mobile-nav checks)
@@ -92,14 +92,14 @@ $client = Client::createChromeClient(null, null, [], $baseUrl);
 
 try {
     if ($doLogin) {
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/admin/login');
         $form = $crawler->selectButton('Sign in')->form([
             '_username' => $email,
             '_password' => $password,
         ]);
         $client->submit($form);
         $client->wait($waitTimeout)->until(
-            static fn($driver) => !str_contains($driver->getCurrentURL(), '/login'),
+            static fn($driver) => !str_contains($driver->getCurrentURL(), '/admin/login'),
         );
     }
 

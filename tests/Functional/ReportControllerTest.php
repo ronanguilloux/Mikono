@@ -48,7 +48,7 @@ final class ReportControllerTest extends WebTestCase
         ]);
 
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/reports/volunteers');
+        $client->request('GET', '/admin/reports/volunteers');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Ronan Guilloux');
@@ -71,7 +71,7 @@ final class ReportControllerTest extends WebTestCase
         ActivityFactory::createOne(['date' => $date, 'escorts' => []]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?tab=escort');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=escort');
 
         self::assertResponseIsSuccessful();
         $screen = $crawler->filter('[data-report-panel="screen"]');
@@ -95,7 +95,7 @@ final class ReportControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?tab[]=escort');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab[]=escort');
 
         self::assertResponseIsSuccessful();
         self::assertSame('By volunteer', trim($crawler->filter('nav[aria-label="Report breakdown"] a[aria-current="page"]')->text()));
@@ -106,7 +106,7 @@ final class ReportControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/reports/volunteers');
+        $client->request('GET', '/admin/reports/volunteers');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'No activities logged yet.');
@@ -136,7 +136,7 @@ final class ReportControllerTest extends WebTestCase
         ]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         self::assertResponseIsSuccessful();
         $tiles = $crawler->filter('[data-kpi-tiles] > div');
@@ -159,7 +159,7 @@ final class ReportControllerTest extends WebTestCase
         ]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         self::assertStringContainsString('1 not counted', $crawler->filter('[data-kpi-tiles] > div')->eq(3)->text());
     }
@@ -183,7 +183,7 @@ final class ReportControllerTest extends WebTestCase
         }
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         $ranked = $crawler->filter('[aria-labelledby="top-volunteers-heading"] li');
         self::assertCount(5, $ranked);
@@ -206,7 +206,7 @@ final class ReportControllerTest extends WebTestCase
         ]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         $link = $crawler->filter('[aria-labelledby="top-volunteers-heading"] li a');
         self::assertCount(1, $link);
@@ -215,7 +215,7 @@ final class ReportControllerTest extends WebTestCase
         // — not on the filtered activity list, which volunteer/show.html.twig
         // then offers as "See in Activities →".
         self::assertSame(
-            sprintf('/volunteers/%d', $volunteer->getId()),
+            sprintf('/admin/volunteers/%d', $volunteer->getId()),
             $link->attr('href'),
         );
     }
@@ -233,7 +233,7 @@ final class ReportControllerTest extends WebTestCase
         ]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         $link = $crawler->filter('[data-report-panel="screen"] table tbody td:first-child a');
         self::assertCount(1, $link);
@@ -241,7 +241,7 @@ final class ReportControllerTest extends WebTestCase
         // Same destination as the Top volunteers card above it: one name, one
         // place to land.
         self::assertSame(
-            sprintf('/volunteers/%d', $volunteer->getId()),
+            sprintf('/admin/volunteers/%d', $volunteer->getId()),
             $link->attr('href'),
         );
 
@@ -258,7 +258,7 @@ final class ReportControllerTest extends WebTestCase
         $this->summarised(['Ronan Guilloux'], ['Bright Achievers']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?tab=project');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=project');
 
         $link = $crawler->filter('[data-report-panel="screen"] table tbody td:first-child a');
         self::assertCount(1, $link);
@@ -288,7 +288,7 @@ final class ReportControllerTest extends WebTestCase
         }
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         $rows = $crawler->filter('[data-report-panel="screen"] table tbody tr');
         self::assertCount(2, $rows);
@@ -305,7 +305,7 @@ final class ReportControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         $button = $crawler->filter('button[onclick="window.print()"]');
         self::assertCount(1, $button);
@@ -320,7 +320,7 @@ final class ReportControllerTest extends WebTestCase
         $this->summarised(['Ronan Guilloux'], ['Bright Achievers']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         self::assertResponseIsSuccessful();
         self::assertSame(
@@ -350,7 +350,7 @@ final class ReportControllerTest extends WebTestCase
         $this->summarised(['Ronan Guilloux'], ['Bright Achievers']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?tab=project');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=project');
 
         self::assertResponseIsSuccessful();
         self::assertSame('By project', trim($crawler->filter('[data-report-panel="screen"] nav a[aria-current="page"]')->text()));
@@ -366,7 +366,7 @@ final class ReportControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => VolunteerFactory::new()->withoutStay(), 'project' => ProjectFactory::createOne(['name' => 'Likoni school', 'branch' => $mombasa])]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?tab=project');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=project');
 
         $screen = $crawler->filter('[data-report-panel="screen"]');
         self::assertSame(['Project', 'Branch'], $screen->filter('thead th')->slice(0, 2)->each(static fn($th) => trim($th->text())));
@@ -388,7 +388,7 @@ final class ReportControllerTest extends WebTestCase
         ActivityFactory::createOne(['activityType' => ActivityTypeFactory::createOne(['name' => 'Medical camp']), 'duration' => ActivityDuration::HalfDay]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?tab=type');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=type');
 
         $screen = $crawler->filter('[data-report-panel="screen"]');
         self::assertSame('By activity type', trim($screen->filter('nav a[aria-current="page"]')->text()));
@@ -415,7 +415,7 @@ final class ReportControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => $volunteer, 'date' => new \DateTimeImmutable('2025-03-11'), 'duration' => ActivityDuration::FullDay]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?tab=source&year=2025');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=source&year=2025');
 
         $screen = $crawler->filter('[data-report-panel="screen"]');
         self::assertSame('By source', trim($screen->filter('nav a[aria-current="page"]')->text()));
@@ -424,7 +424,7 @@ final class ReportControllerTest extends WebTestCase
         self::assertSame('replace', $screen->filter('form:has(#report-year)')->attr('data-turbo-action'));
         $first = $screen->filter('tbody tr')->eq(0);
         self::assertSame(['TikTok', '2', '2.0', '1'], $first->filter('td')->slice(0, 4)->each(static fn($td) => trim($td->text())));
-        self::assertSame("/volunteers?source={$tikTok->getId()}", $first->filter('a')->first()->attr('href'));
+        self::assertSame("/admin/volunteers?source={$tikTok->getId()}", $first->filter('a')->first()->attr('href'));
         self::assertStringContainsString('TikTok', $crawler->filter('[data-report-panel="print"]')->text());
     }
 
@@ -441,7 +441,7 @@ final class ReportControllerTest extends WebTestCase
         StayFactory::createOne(['startDate' => $thisMonth, 'endDate' => $nextMonth->modify('+4 days')]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?tab=month');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=month');
 
         $screen = $crawler->filter('[data-report-panel="screen"]');
         self::assertSame('By period', trim($screen->filter('nav a[aria-current="page"]')->text()));
@@ -466,13 +466,13 @@ final class ReportControllerTest extends WebTestCase
         $client->loginUser(UserFactory::createOne());
         $presentThisMonth = static fn(Crawler $crawler): string => trim($crawler->filter('[data-report-panel="screen"] table')->last()->filter('tbody tr')->first()->filter('td')->eq(1)->text());
 
-        $crawler = $client->request('GET', "/reports/volunteers?tab=month&branch={$mombasa->getId()}");
+        $crawler = $client->request('GET', "/admin/reports/volunteers?tab=month&branch={$mombasa->getId()}");
         self::assertSame('1', $presentThisMonth($crawler));
         self::assertSame('Test Mombasa', trim($crawler->filter('#report-branch option[selected]')->text()));
         self::assertSame('replace', $crawler->filter('form:has(#report-branch)')->attr('data-turbo-action'));
 
         // Malformed or unknown input degrades to every branch (ADR 0023).
-        foreach (['/reports/volunteers?tab=month&branch[]=1', '/reports/volunteers?tab=month&branch=abc', '/reports/volunteers?tab=month&branch=999999'] as $url) {
+        foreach (['/admin/reports/volunteers?tab=month&branch[]=1', '/admin/reports/volunteers?tab=month&branch=abc', '/admin/reports/volunteers?tab=month&branch=999999'] as $url) {
             $crawler = $client->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertSame('2', $presentThisMonth($crawler), $url);
@@ -492,7 +492,7 @@ final class ReportControllerTest extends WebTestCase
         StayFactory::createOne(['startDate' => $today, 'endDate' => $today]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/reports/volunteers?tab=month&step=year');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=month&step=year');
         $screen = $crawler->filter('[data-report-panel="screen"]');
         self::assertSame('By year', trim($screen->filter('#report-step option[selected]')->text()));
         self::assertSame(
@@ -501,7 +501,7 @@ final class ReportControllerTest extends WebTestCase
         );
         self::assertSame([$today->format('Y'), '1', '—', '1', '—', '0', '—'], $screen->filter('table')->last()->filter('tbody tr')->first()->filter('td')->each(static fn($td) => trim($td->text())));
 
-        foreach (['/reports/volunteers?tab=month&step[]=year', '/reports/volunteers?tab=month&step=week'] as $url) {
+        foreach (['/admin/reports/volunteers?tab=month&step[]=year', '/admin/reports/volunteers?tab=month&step=week'] as $url) {
             $crawler = $client->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertSame('Month', trim($crawler->filter('[data-report-panel="screen"] thead th')->first()->text()), $url);
@@ -522,7 +522,7 @@ final class ReportControllerTest extends WebTestCase
         StayFactory::createOne(['startDate' => $lastMonth, 'endDate' => $lastMonth->modify('+4 days')]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/reports/volunteers?tab=month');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=month');
         $chart = $crawler->filter('[data-period-chart] figure');
         self::assertStringContainsString('Volunteers present per month, every branch', $chart->filter('figcaption')->text());
         self::assertStringContainsString('Peak 2 in ' . $lastMonth->format('M Y') . ' · this month 1', $chart->filter('figcaption')->text());
@@ -538,7 +538,7 @@ final class ReportControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
 
-        foreach (['/reports/volunteers?tab=source&year[]=2025', '/reports/volunteers?tab=source&year=abc', '/reports/volunteers?tab=source&year=1990'] as $url) {
+        foreach (['/admin/reports/volunteers?tab=source&year[]=2025', '/admin/reports/volunteers?tab=source&year=abc', '/admin/reports/volunteers?tab=source&year=1990'] as $url) {
             $crawler = $client->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertSame(new \DateTimeImmutable('today')->format('Y'), trim($crawler->filter('#report-year option[selected]')->text()), $url);
@@ -553,7 +553,7 @@ final class ReportControllerTest extends WebTestCase
         ActivityFactory::createMany(2, ['program' => $program, 'duration' => ActivityDuration::FullDay]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?tab=group');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=group');
 
         $screen = $crawler->filter('[data-report-panel="screen"]');
         self::assertSame('By beneficiary group', trim($screen->filter('nav a[aria-current="page"]')->text()));
@@ -576,7 +576,7 @@ final class ReportControllerTest extends WebTestCase
         ActivityFactory::createOne(['program' => $tuition, 'duration' => ActivityDuration::HalfDay]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?tab=program');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=program');
 
         self::assertSame('By program', trim($crawler->filter('[data-report-panel="screen"] nav a[aria-current="page"]')->text()));
         $rows = $crawler->filter('[data-report-panel="screen"] table tbody tr');
@@ -591,7 +591,7 @@ final class ReportControllerTest extends WebTestCase
             $rows->eq(1)->filter('td')->slice(0, 4)->each(static fn($td) => trim($td->text())),
         );
         self::assertSame(
-            '/activities?program=' . $schoolSupport->getId(),
+            '/admin/activities?program=' . $schoolSupport->getId(),
             $rows->eq(0)->filter('td')->eq(0)->filter('a')->attr('href'),
         );
     }
@@ -612,7 +612,7 @@ final class ReportControllerTest extends WebTestCase
         ProgramFactory::createOne(['name' => 'Maths']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?tab=program');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=program');
 
         $headers = $crawler->filter('[data-report-panel="screen"] table thead th')->each(static fn($th) => trim($th->text()));
         self::assertContains('Volunteers engaged', $headers);
@@ -620,7 +620,7 @@ final class ReportControllerTest extends WebTestCase
         self::assertSame('2', $row[(int) array_search('Volunteers engaged', $headers, true)]);
         self::assertSame('Olympic School — Reading: 40 pupils in grade 3', trim((string) preg_replace('/\s+/', ' ', $crawler->filter('[data-report-beneficiaries]')->text())));
 
-        $crawler = $client->request('GET', '/reports/volunteers?tab=volunteer');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=volunteer');
         self::assertStringNotContainsString('Volunteers engaged', $crawler->filter('[data-report-panel="screen"] table thead')->text());
     }
 
@@ -637,7 +637,7 @@ final class ReportControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => VolunteerFactory::new()->withoutStay(), 'project' => ProjectFactory::createOne(['branch' => BranchFactory::find(['name' => 'Nairobi (HQ)'])]), 'duration' => ActivityDuration::HalfDay]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?tab=branch');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=branch');
 
         self::assertSame('By branch', trim($crawler->filter('[data-report-panel="screen"] nav a[aria-current="page"]')->text()));
         $screen = $crawler->filter('[data-report-panel="screen"]');
@@ -651,7 +651,7 @@ final class ReportControllerTest extends WebTestCase
         self::assertSame(['Mombasa', '2', '2.0'], $rows->eq(0)->filter('td')->slice(0, 3)->each(static fn($td) => trim($td->text())));
         self::assertSame(['Nairobi (HQ)', '1', '0.5'], $rows->eq(1)->filter('td')->slice(0, 3)->each(static fn($td) => trim($td->text())));
         self::assertSame(
-            '/activities?branch=' . $mombasa->getId(),
+            '/admin/activities?branch=' . $mombasa->getId(),
             $rows->eq(0)->filter('td')->eq(0)->filter('a')->attr('href'),
         );
     }
@@ -667,12 +667,12 @@ final class ReportControllerTest extends WebTestCase
         // `tab[]=project` is the shape that throws if the controller reads the
         // param through InputBag::get() rather than query->all().
         foreach (['bogus', ''] as $value) {
-            $crawler = $client->request('GET', '/reports/volunteers?tab=' . $value);
+            $crawler = $client->request('GET', '/admin/reports/volunteers?tab=' . $value);
             self::assertResponseIsSuccessful(sprintf('?tab=%s should fall back, not fail', $value));
             self::assertSame('By volunteer', trim($crawler->filter('[data-report-panel="screen"] nav a[aria-current="page"]')->text()));
         }
 
-        $crawler = $client->request('GET', '/reports/volunteers?tab[]=project');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab[]=project');
         self::assertResponseIsSuccessful();
         self::assertSame('By volunteer', trim($crawler->filter('[data-report-panel="screen"] nav a[aria-current="page"]')->text()));
     }
@@ -684,7 +684,7 @@ final class ReportControllerTest extends WebTestCase
         $this->summarised(['Ronan Guilloux'], ['Bright Achievers']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?page=2&perPage=50');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?page=2&perPage=50');
 
         // Carrying `page` across a tab switch would drop the user on a page the
         // other breakdown may not even have.
@@ -701,7 +701,7 @@ final class ReportControllerTest extends WebTestCase
         $this->twentySixVolunteers();
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         self::assertCount(25, $crawler->filter('[data-report-panel="screen"] table tbody tr'));
         self::assertCount(1, $crawler->filter('[data-report-panel="screen"] [data-pagination]'));
@@ -715,7 +715,7 @@ final class ReportControllerTest extends WebTestCase
         $client->loginUser(UserFactory::createOne());
 
         foreach (['perPage=50', 'perPage=all'] as $query) {
-            $crawler = $client->request('GET', '/reports/volunteers?' . $query);
+            $crawler = $client->request('GET', '/admin/reports/volunteers?' . $query);
 
             self::assertResponseIsSuccessful();
             self::assertCount(26, $crawler->filter('[data-report-panel="screen"] table tbody tr'), $query);
@@ -731,7 +731,7 @@ final class ReportControllerTest extends WebTestCase
         $this->twentySixVolunteers();
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?perPage=7');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?perPage=7');
 
         self::assertResponseIsSuccessful();
         self::assertCount(25, $crawler->filter('[data-report-panel="screen"] table tbody tr'));
@@ -744,7 +744,7 @@ final class ReportControllerTest extends WebTestCase
         $this->twentySixVolunteers();
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?page=99');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?page=99');
 
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-report-panel="screen"] table tbody tr'));
@@ -757,7 +757,7 @@ final class ReportControllerTest extends WebTestCase
         $this->twentySixVolunteers();
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?page=-3');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?page=-3');
 
         self::assertResponseIsSuccessful();
         self::assertCount(25, $crawler->filter('[data-report-panel="screen"] table tbody tr'));
@@ -772,7 +772,7 @@ final class ReportControllerTest extends WebTestCase
         $this->twentySixVolunteers();
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         $printPanel = $crawler->filter('[data-report-panel="print"]');
         self::assertCount(10, $printPanel->filter('table')); // nine breakdowns and the period chart's hidden table
@@ -794,7 +794,7 @@ final class ReportControllerTest extends WebTestCase
         $this->summarised(['Ronan Guilloux'], ['Bright Achievers']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         self::assertCount(4, $crawler->filter('[data-report-panel="screen"] table thead th'));
         self::assertCount(4, $crawler->filter('[data-report-panel="screen"] table tbody tr')->eq(0)->filter('td'));
@@ -808,7 +808,7 @@ final class ReportControllerTest extends WebTestCase
         $client = static::createClient();
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-pagination]'));
@@ -828,7 +828,7 @@ final class ReportControllerTest extends WebTestCase
         $this->twentySixVolunteers();
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?sort=label&direction=desc');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?sort=label&direction=desc');
 
         $firstRow = $crawler->filter('[data-report-panel="screen"] table tbody tr')->first()->text();
 
@@ -842,7 +842,7 @@ final class ReportControllerTest extends WebTestCase
         $this->twentySixVolunteers();
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?sort=label&direction=asc');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?sort=label&direction=asc');
 
         self::assertStringContainsString(
             'Volunteer Number01',
@@ -862,7 +862,7 @@ final class ReportControllerTest extends WebTestCase
         $this->summarised(['Ronan Guilloux'], ['Bright Achievers']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?sort=totalDays&direction=desc&page=2');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?sort=totalDays&direction=desc&page=2');
 
         $href = (string) $crawler->filter('[data-report-panel="screen"] nav a')->eq(1)->attr('href');
 
@@ -883,8 +883,8 @@ final class ReportControllerTest extends WebTestCase
         // the default order is the calculator's totalDays ranking, and these
         // rows all total one day, so what breaks the tie is the order the
         // buckets were filled — by activity date, which the factory randomises.
-        $default = $this->firstScreenRow($client->request('GET', '/reports/volunteers'));
-        $withJunk = $this->firstScreenRow($client->request('GET', '/reports/volunteers?sort=nonsense&direction=sideways'));
+        $default = $this->firstScreenRow($client->request('GET', '/admin/reports/volunteers'));
+        $withJunk = $this->firstScreenRow($client->request('GET', '/admin/reports/volunteers?sort=nonsense&direction=sideways'));
 
         self::assertResponseIsSuccessful();
         self::assertSame($default, $withJunk);
@@ -903,8 +903,8 @@ final class ReportControllerTest extends WebTestCase
 
         $client->loginUser(UserFactory::createOne());
 
-        $unsorted = $this->firstPrintRow($client->request('GET', '/reports/volunteers'));
-        $crawler = $client->request('GET', '/reports/volunteers?sort=label&direction=desc');
+        $unsorted = $this->firstPrintRow($client->request('GET', '/admin/reports/volunteers'));
+        $crawler = $client->request('GET', '/admin/reports/volunteers?sort=label&direction=desc');
 
         self::assertCount(0, $crawler->filter('[data-report-panel="print"] [data-sort-link]'));
         self::assertCount(1, $crawler->filter('[data-report-panel="screen"] [data-sort-link="label"]'));
@@ -925,7 +925,7 @@ final class ReportControllerTest extends WebTestCase
         $this->activityFor('Grace Wanjiru', 'Peggy Lucas school', $nextWeek);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         self::assertResponseIsSuccessful();
         $cell = $this->mostRecentCells($crawler);
@@ -942,7 +942,7 @@ final class ReportControllerTest extends WebTestCase
         $this->activityFor('Grace Wanjiru', 'Peggy Lucas school', new \DateTimeImmutable('-1 week'));
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $this->mostRecentCells($crawler)->filter('span'));
@@ -960,7 +960,7 @@ final class ReportControllerTest extends WebTestCase
         $this->activityFor('Grace Wanjiru', 'Peggy Lucas school', new \DateTimeImmutable('today'));
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $this->mostRecentCells($crawler)->filter('span'));
@@ -990,7 +990,7 @@ final class ReportControllerTest extends WebTestCase
         }
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         self::assertResponseIsSuccessful();
         $cell = $this->mostRecentCells($crawler);
@@ -1006,7 +1006,7 @@ final class ReportControllerTest extends WebTestCase
         $this->activityFor('Susan Njoki', 'Beyond Zero clinic', new \DateTimeImmutable('-1 week'));
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         self::assertCount(2, $crawler->filter('[data-report-panel="screen"] table tbody tr'));
         self::assertCount(1, $this->mostRecentCells($crawler)->filter('span'));
@@ -1019,7 +1019,7 @@ final class ReportControllerTest extends WebTestCase
         $this->activityFor('Grace Wanjiru', 'Peggy Lucas school', new \DateTimeImmutable('+1 week'));
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?tab=project');
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=project');
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Peggy Lucas school', $this->screenPanel($crawler));
@@ -1038,7 +1038,7 @@ final class ReportControllerTest extends WebTestCase
         $this->activityFor('Grace Wanjiru', 'Peggy Lucas school', new \DateTimeImmutable('+1 week'));
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers');
+        $crawler = $client->request('GET', '/admin/reports/volunteers');
 
         $printTables = $crawler->filter('[data-report-panel="print"] table');
         self::assertCount(10, $printTables);
@@ -1083,11 +1083,11 @@ final class ReportControllerTest extends WebTestCase
         $latest = ActivityFactory::createOne($shared + ['date' => new \DateTimeImmutable('2026-08-10')]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/volunteers?tab=' . $tab);
+        $crawler = $client->request('GET', '/admin/reports/volunteers?tab=' . $tab);
 
-        $link = $crawler->filter('[data-report-panel="screen"] table tbody a[href^="/activities/"][href$="/edit"]');
+        $link = $crawler->filter('[data-report-panel="screen"] table tbody a[href^="/admin/activities/"][href$="/edit"]');
         self::assertCount(1, $link);
-        self::assertSame('/activities/' . $latest->getId() . '/edit', $link->attr('href'));
+        self::assertSame('/admin/activities/' . $latest->getId() . '/edit', $link->attr('href'));
         self::assertSame('10 Aug 2026', trim($link->text()));
     }
 

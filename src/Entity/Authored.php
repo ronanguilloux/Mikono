@@ -11,5 +11,6 @@ namespace App\Entity;
  */
 interface Authored
 {
-    public function recordAuthor(User $user, bool $isNew): void;
+    /** Null for a volunteer's own write on the portal (ADR 0052). */
+    public function recordAuthor(?User $user, bool $isNew): void;
 }

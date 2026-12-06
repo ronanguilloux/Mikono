@@ -16,6 +16,7 @@ use App\Factory\StayFactory;
 use App\Factory\UserFactory;
 use App\Factory\SkillFactory;
 use App\Factory\SourceFactory;
+use App\Factory\VolunteerAccountFactory;
 use App\Factory\VolunteerFactory;
 use App\Repository\SkillRepository;
 use App\Repository\SourceRepository;
@@ -41,11 +42,11 @@ final class VolunteerControllerTest extends WebTestCase
         VolunteerFactory::createOne(['firstName' => 'Zawadi', 'lastName' => 'Zuma']);
         $client->loginUser(UserFactory::createOne());
 
-        $sorted = self::exportedRows($client, '/volunteers/export.csv?sort=name&direction=asc');
+        $sorted = self::exportedRows($client, '/admin/volunteers/export.csv?sort=name&direction=asc');
         self::assertSame(['Aisha Achieng', 'Zawadi Zuma'], array_column($sorted, 0));
 
         // The default order is present first, and the status column says so.
-        $whole = self::exportedRows($client, '/volunteers/export.csv');
+        $whole = self::exportedRows($client, '/admin/volunteers/export.csv');
         self::assertSame(['Zawadi Zuma', 'Aisha Achieng'], array_column($whole, 0));
         self::assertSame(['Present', 'Past'], array_column($whole, 3));
     }
@@ -65,22 +66,22 @@ final class VolunteerControllerTest extends WebTestCase
         $client->loginUser(UserFactory::createOne());
 
         foreach (['aisha nj' => ['Aisha Njoroge'], 'ZUMA@' => ['Zawadi Zuma'], 'kip' => ['Kip'], 'example' => ['Aisha Njoroge', 'Zawadi Zuma']] as $q => $expected) {
-            $crawler = $client->request('GET', '/volunteers?q=' . urlencode($q));
+            $crawler = $client->request('GET', '/admin/volunteers?q=' . urlencode($q));
             self::assertResponseIsSuccessful();
             $names = $crawler->filter('table tbody tr')->each(static fn($row): string => trim($row->filter('td')->first()->text()));
             sort($names);
             self::assertSame($expected, $names, sprintf('q=%s', $q));
         }
 
-        $crawler = $client->request('GET', '/volunteers?q=nobody');
+        $crawler = $client->request('GET', '/admin/volunteers?q=nobody');
         self::assertCount(0, $crawler->filter('table tbody tr td a'));
         self::assertSelectorTextContains('body', 'No volunteers match “nobody”.');
 
         // A LIKE wildcard is looked up literally, not as "anything".
-        $crawler = $client->request('GET', '/volunteers?q=%25');
+        $crawler = $client->request('GET', '/admin/volunteers?q=%25');
         self::assertSelectorTextContains('body', 'No volunteers match');
 
-        self::assertSame(['Zawadi Zuma'], array_column(self::exportedRows($client, '/volunteers/export.csv?q=zuma'), 0));
+        self::assertSame(['Zawadi Zuma'], array_column(self::exportedRows($client, '/admin/volunteers/export.csv?q=zuma'), 0));
     }
 
     #[Test]
@@ -94,18 +95,18 @@ final class VolunteerControllerTest extends WebTestCase
         VolunteerFactory::createOne(['firstName' => 'Zawadi', 'lastName' => 'Zuma']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers?source={$tikTok->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers?source={$tikTok->getId()}");
         self::assertSame(['Aisha Njoroge', 'Baraka Otieno'], $crawler->filter('table tbody tr')->each(static fn($row): string => trim($row->filter('td')->first()->text())));
-        self::assertSame(['Aisha Njoroge', 'Baraka Otieno'], array_column(self::exportedRows($client, "/volunteers/export.csv?source={$tikTok->getId()}"), 0));
+        self::assertSame(['Aisha Njoroge', 'Baraka Otieno'], array_column(self::exportedRows($client, "/admin/volunteers/export.csv?source={$tikTok->getId()}"), 0));
 
-        $crawler = $client->request('GET', "/volunteers?source={$tikTok->getId()}&skill={$plumbing->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers?source={$tikTok->getId()}&skill={$plumbing->getId()}");
         self::assertSame(['Aisha Njoroge'], $crawler->filter('table tbody tr')->each(static fn($row): string => trim($row->filter('td')->first()->text())));
 
-        $client->request('GET', "/volunteers?source={$tikTok->getId()}&q=zuma");
+        $client->request('GET', "/admin/volunteers?source={$tikTok->getId()}&q=zuma");
         self::assertSelectorTextContains('body', 'No volunteers match these filters.');
 
         // Malformed or unknown input degrades to no filter (ADR 0023).
-        foreach (['/volunteers?source[]=1', '/volunteers?source=abc', '/volunteers?source=999999'] as $url) {
+        foreach (['/admin/volunteers?source[]=1', '/admin/volunteers?source=abc', '/admin/volunteers?source=999999'] as $url) {
             $crawler = $client->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertCount(3, $crawler->filter('table tbody tr'), $url);
@@ -121,15 +122,15 @@ final class VolunteerControllerTest extends WebTestCase
         VolunteerFactory::createOne(['firstName' => 'Zawadi', 'lastName' => 'Zuma']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers?skill={$plumbing->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers?skill={$plumbing->getId()}");
         self::assertSame(['Aisha Njoroge'], $crawler->filter('table tbody tr')->each(static fn($row): string => trim($row->filter('td')->first()->text())));
-        self::assertSame(['Aisha Njoroge'], array_column(self::exportedRows($client, "/volunteers/export.csv?skill={$plumbing->getId()}"), 0));
+        self::assertSame(['Aisha Njoroge'], array_column(self::exportedRows($client, "/admin/volunteers/export.csv?skill={$plumbing->getId()}"), 0));
 
-        $crawler = $client->request('GET', "/volunteers?skill={$plumbing->getId()}&q=zuma");
+        $crawler = $client->request('GET', "/admin/volunteers?skill={$plumbing->getId()}&q=zuma");
         self::assertSelectorTextContains('body', 'No volunteers match “zuma” with Plumbing.');
 
         // Malformed or unknown input degrades to no filter (ADR 0023).
-        foreach (['/volunteers?skill[]=1', '/volunteers?skill=abc', '/volunteers?skill=999999'] as $url) {
+        foreach (['/admin/volunteers?skill[]=1', '/admin/volunteers?skill=abc', '/admin/volunteers?skill=999999'] as $url) {
             $crawler = $client->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertCount(2, $crawler->filter('table tbody tr'), $url);
@@ -177,18 +178,18 @@ final class VolunteerControllerTest extends WebTestCase
             "status=none&branch={$mombasa->getId()}" => [],
         ] as $query => $expected) {
             if ([] === $expected) {
-                $client->request('GET', "/volunteers?{$query}");
+                $client->request('GET', "/admin/volunteers?{$query}");
                 self::assertSelectorTextContains('body', 'No volunteers match these filters.');
             } else {
-                self::assertSame($expected, $names("/volunteers?{$query}&sort=name"), $query);
+                self::assertSame($expected, $names("/admin/volunteers?{$query}&sort=name"), $query);
             }
-            self::assertSame($expected, array_column(self::exportedRows($client, "/volunteers/export.csv?{$query}&sort=name"), 0), $query);
+            self::assertSame($expected, array_column(self::exportedRows($client, "/admin/volunteers/export.csv?{$query}&sort=name"), 0), $query);
         }
 
         // Malformed or unknown input degrades to no filter (ADR 0023).
         // The retired active/inactive values included.
         foreach (['status[]=present', 'status=foo', 'status=active', 'status=inactive', 'branch[]=1', 'branch=abc', 'branch=999999'] as $query) {
-            $crawler = $client->request('GET', "/volunteers?{$query}");
+            $crawler = $client->request('GET', "/admin/volunteers?{$query}");
             self::assertResponseIsSuccessful();
             self::assertCount(5, $crawler->filter('table tbody tr'), $query);
         }
@@ -204,7 +205,7 @@ final class VolunteerControllerTest extends WebTestCase
         VolunteerFactory::createOne(['firstName' => 'Aisha', 'lastName' => 'Njoroge']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/volunteers?q=aisha&page=2&perPage=10');
+        $crawler = $client->request('GET', '/admin/volunteers?q=aisha&page=2&perPage=10');
         self::assertStringContainsString('q=aisha', (string) $crawler->filter('table thead th a')->first()->attr('href'));
 
         $form = $crawler->filter('form[data-volunteer-search]');
@@ -221,7 +222,7 @@ final class VolunteerControllerTest extends WebTestCase
         VolunteerFactory::createMany(3);
         $client->loginUser(UserFactory::createOne());
 
-        foreach (['/volunteers?q=', '/volunteers?q=%20%20', '/volunteers?q[]=x'] as $url) {
+        foreach (['/admin/volunteers?q=', '/admin/volunteers?q=%20%20', '/admin/volunteers?q[]=x'] as $url) {
             $crawler = $client->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertCount(3, $crawler->filter('table tbody tr'), sprintf('%s should not filter', $url));
@@ -234,12 +235,12 @@ final class VolunteerControllerTest extends WebTestCase
         $client = static::createClient();
         $volunteer = VolunteerFactory::createOne(['firstName' => 'Aisha', 'lastName' => 'Njoroge']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/volunteers');
+        $crawler = $client->request('GET', '/admin/volunteers');
 
         self::assertResponseIsSuccessful();
         $link = $crawler->filter('table tbody a')->reduce(static fn($a) => 'Aisha Njoroge' === trim($a->text()));
         self::assertCount(1, $link);
-        self::assertSame(sprintf('/volunteers/%d', $volunteer->getId()), $link->attr('href'));
+        self::assertSame(sprintf('/admin/volunteers/%d', $volunteer->getId()), $link->attr('href'));
     }
 
     /**
@@ -262,12 +263,12 @@ final class VolunteerControllerTest extends WebTestCase
 
         // By name alone the order would be exactly reversed.
         $expected = ['Zawadi Zuma', 'Mercy Mwangi', 'Kioko Kamau', 'Aisha Achieng'];
-        foreach (['/volunteers', '/volunteers?sort=status'] as $url) {
+        foreach (['/admin/volunteers', '/admin/volunteers?sort=status'] as $url) {
             $names = $client->request('GET', $url)
                 ->filter('table tbody tr td:first-child')->each(static fn($cell): string => trim($cell->text()));
             self::assertSame($expected, $names, $url);
         }
-        self::assertSame(['Present', 'Upcoming', 'Past', 'No stay'], array_column(self::exportedRows($client, '/volunteers/export.csv'), 3));
+        self::assertSame(['Present', 'Upcoming', 'Past', 'No stay'], array_column(self::exportedRows($client, '/admin/volunteers/export.csv'), 3));
     }
 
     #[Test]
@@ -275,7 +276,7 @@ final class VolunteerControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/volunteers/new');
+        $crawler = $client->request('GET', '/admin/volunteers/new');
 
         $form = $crawler->selectButton('Save')->form([
             'volunteer_form[firstName]' => 'Grace',
@@ -287,7 +288,7 @@ final class VolunteerControllerTest extends WebTestCase
         // Straight on to the stay, which carries the branch, rather than back
         // to the list where the VM had to find the volunteer again.
         $volunteer = VolunteerFactory::find(['email' => 'grace@example.org']);
-        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}/stays/new");
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}/stays/new");
         $client->followRedirect();
         self::assertSelectorTextContains('h1', 'Add a stay for Grace Wanjiru');
         self::assertSelectorTextContains('body', 'Grace Wanjiru was added. Now add their stay');
@@ -300,7 +301,7 @@ final class VolunteerControllerTest extends WebTestCase
         $mombasa = BranchFactory::find(['name' => 'Mombasa']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/volunteers/new');
+        $crawler = $client->request('GET', '/admin/volunteers/new');
         $client->submit($crawler->selectButton('Save')->form([
             'volunteer_form[firstName]' => 'Grace',
             'volunteer_form[lastName]' => 'Wanjiru',
@@ -313,7 +314,7 @@ final class VolunteerControllerTest extends WebTestCase
         ]));
 
         $volunteer = VolunteerFactory::find(['firstName' => 'Grace', 'lastName' => 'Wanjiru']);
-        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}");
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
         $client->followRedirect();
         self::assertSelectorTextContains('[data-stays]', 'Mombasa');
     }
@@ -323,7 +324,7 @@ final class VolunteerControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/volunteers/new');
+        $crawler = $client->request('GET', '/admin/volunteers/new');
 
         $form = $crawler->selectButton('Save')->form([
             'volunteer_form[firstName]' => '',
@@ -346,7 +347,7 @@ final class VolunteerControllerTest extends WebTestCase
         ]);
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Aisha Njoroge');
@@ -364,7 +365,7 @@ final class VolunteerControllerTest extends WebTestCase
         $untracked = VolunteerFactory::createOne(['firstName' => 'Baraka']);
 
         $client->loginUser($vm);
-        $crawler = $client->request('GET', '/volunteers/new');
+        $crawler = $client->request('GET', '/admin/volunteers/new');
         $client->submit($crawler->selectButton('Save')->form(['volunteer_form[firstName]' => 'Grace']));
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $id = $entityManager->createQuery('SELECT v.id FROM ' . Volunteer::class . " v WHERE v.firstName = 'Grace'")->getSingleScalarResult();
@@ -374,22 +375,22 @@ final class VolunteerControllerTest extends WebTestCase
             ->execute();
 
         $client->loginUser($admin);
-        $crawler = $client->request('GET', "/volunteers/{$id}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$id}/edit");
         $client->submit($crawler->selectButton('Save')->form(['volunteer_form[phone]' => '+254711111111']));
 
-        $crawler = $client->request('GET', "/volunteers/{$id}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$id}");
         $authors = $crawler->filter('[data-volunteer-authors]');
         self::assertMatchesRegularExpression('/^Added by Zara Manager on 1 September 2026 · last edited by Edna Admin on \d+ \w+ \d{4}$/', $authors->text());
-        self::assertCount(1, $authors->filter("a[href=\"/users/{$vm->getId()}\"]"));
+        self::assertCount(1, $authors->filter("a[href=\"/admin/users/{$vm->getId()}\"]"));
 
         // A VM sees the names but not links to the admin-only user page.
         $client->loginUser($vm);
-        $crawler = $client->request('GET', "/volunteers/{$id}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$id}");
         self::assertStringContainsString('Added by Zara Manager', $crawler->filter('[data-volunteer-authors]')->text());
         self::assertCount(0, $crawler->filter('[data-volunteer-authors] a'));
 
         // Nobody signed in when this one was written: no line at all.
-        $client->request('GET', "/volunteers/{$untracked->getId()}");
+        $client->request('GET', "/admin/volunteers/{$untracked->getId()}");
         self::assertSelectorNotExists('[data-volunteer-authors]');
     }
 
@@ -413,7 +414,7 @@ final class VolunteerControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => $volunteer, 'date' => $today->modify('+3 days')]);
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('[data-days-on-site]', '10');
@@ -440,7 +441,7 @@ final class VolunteerControllerTest extends WebTestCase
         ActivityFactory::createOne(['program' => $reading, 'date' => $today->modify('-1 day')]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
 
         self::assertResponseIsSuccessful();
         $programs = $crawler->filter('[data-impact-program]');
@@ -471,7 +472,7 @@ final class VolunteerControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => $volunteer, 'date' => new \DateTimeImmutable('+1 week')]);
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Planned');
@@ -485,11 +486,11 @@ final class VolunteerControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => $volunteer, 'date' => new \DateTimeImmutable('yesterday')]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
         $link = $crawler->selectLink('See in Activities →');
 
         self::assertCount(1, $link);
-        self::assertSame("/activities?volunteer={$volunteer->getId()}", $link->attr('href'));
+        self::assertSame("/admin/activities?volunteer={$volunteer->getId()}", $link->attr('href'));
 
         // The timeline is read-only; the point of the link is the editable list.
         $client->click($link->link());
@@ -504,10 +505,10 @@ final class VolunteerControllerTest extends WebTestCase
         $volunteer = VolunteerFactory::createOne();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
         $link = $crawler->selectLink('Log activity');
 
-        self::assertSame("/activities/new?volunteer={$volunteer->getId()}", $link->attr('href'));
+        self::assertSame("/admin/activities/new?volunteer={$volunteer->getId()}", $link->attr('href'));
 
         $crawler = $client->click($link->link());
         self::assertResponseIsSuccessful();
@@ -523,7 +524,7 @@ final class VolunteerControllerTest extends WebTestCase
         $client = static::createClient();
         $volunteer = VolunteerFactory::createOne(['firstName' => 'Aisha', 'lastName' => 'Njoroge', 'phone' => '+254700000000']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/edit");
 
         $form = $crawler->selectButton('Save')->form([
             'volunteer_form[firstName]' => 'Aisha',
@@ -532,7 +533,7 @@ final class VolunteerControllerTest extends WebTestCase
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}");
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
         $client->followRedirect();
         self::assertSelectorTextContains('body', '+254711111111');
     }
@@ -543,10 +544,10 @@ final class VolunteerControllerTest extends WebTestCase
         $client = static::createClient();
         $volunteer = VolunteerFactory::createOne(['firstName' => 'Aisha', 'lastName' => 'Njoroge']);
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/volunteers');
+        $client->request('GET', '/admin/volunteers');
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects('/volunteers');
+        self::assertResponseRedirects('/admin/volunteers');
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('body', 'No volunteers yet');
         // A redirect back to the same URL is a Turbo `replace` too: with a
@@ -567,12 +568,12 @@ final class VolunteerControllerTest extends WebTestCase
         $client = static::createClient();
         $volunteer = VolunteerFactory::createOne(['firstName' => 'Aisha', 'lastName' => 'Njoroge']);
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/volunteers');
+        $client->request('GET', '/admin/volunteers');
 
         ActivityFactory::createOne(['volunteer' => $volunteer]);
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects('/volunteers');
+        self::assertResponseRedirects('/admin/volunteers');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Cannot delete Aisha Njoroge');
         self::assertSelectorTextContains('body', 'Aisha Njoroge');
@@ -586,7 +587,7 @@ final class VolunteerControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => $volunteer]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/volunteers');
+        $crawler = $client->request('GET', '/admin/volunteers');
 
         self::assertResponseIsSuccessful();
         // No form to submit, so nothing to confirm and then be refused.
@@ -609,7 +610,7 @@ final class VolunteerControllerTest extends WebTestCase
         VolunteerFactory::createOne(['firstName' => 'Aisha', 'lastName' => 'Njoroge']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/volunteers');
+        $crawler = $client->request('GET', '/admin/volunteers');
 
         self::assertCount(1, $crawler->filter('table tbody form'));
         self::assertCount(0, $crawler->filter('table tbody [aria-disabled="true"]'));
@@ -628,7 +629,7 @@ final class VolunteerControllerTest extends WebTestCase
         VolunteerFactory::createOne(['firstName' => 'Susan', 'lastName' => 'Njoki']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/volunteers');
+        $crawler = $client->request('GET', '/admin/volunteers');
 
         self::assertCount(2, $crawler->filter('table tbody [aria-disabled="true"]'));
         self::assertCount(1, $crawler->filter('table tbody form'));
@@ -645,12 +646,12 @@ final class VolunteerControllerTest extends WebTestCase
         self::assertNotFalse($stay);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/volunteers/' . $volunteer->getId() . '/edit');
+        $crawler = $client->request('GET', '/admin/volunteers/' . $volunteer->getId() . '/edit');
 
         self::assertResponseIsSuccessful();
         $links = $crawler->filter('[data-stays] a')->extract(['href']);
-        self::assertContains('/volunteers/' . $volunteer->getId() . '/stays/new', $links);
-        self::assertContains('/stays/' . $stay->getId() . '/edit', $links);
+        self::assertContains('/admin/volunteers/' . $volunteer->getId() . '/stays/new', $links);
+        self::assertContains('/admin/stays/' . $stay->getId() . '/edit', $links);
     }
 
     /**
@@ -664,13 +665,13 @@ final class VolunteerControllerTest extends WebTestCase
         $volunteer = VolunteerFactory::createOne(['hobbies' => 'Chess']); // Background is listed only when something is on file.
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
         $editLinks = $crawler->filter('a[href*="/edit#"]')->extract(['href']);
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/edit");
         foreach (['glance' => 'phone', 'profile' => 'nationality', 'background' => 'hobbies', 'notes' => 'notes'] as $section => $field) {
             self::assertCount(1, $crawler->filter("#{$section} [name=\"volunteer_form[{$field}]\"]"), $section);
-            self::assertContains("/volunteers/{$volunteer->getId()}/edit#{$section}", $editLinks);
+            self::assertContains("/admin/volunteers/{$volunteer->getId()}/edit#{$section}", $editLinks);
         }
     }
 
@@ -682,7 +683,7 @@ final class VolunteerControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => $volunteer]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/volunteers/' . $volunteer->getId() . '/edit');
+        $crawler = $client->request('GET', '/admin/volunteers/' . $volunteer->getId() . '/edit');
 
         self::assertResponseIsSuccessful();
         $note = $crawler->filter('[data-delete-guard-note]');
@@ -697,7 +698,7 @@ final class VolunteerControllerTest extends WebTestCase
         $link = $crawler->selectLink('See in Activities →');
         self::assertCount(1, $link);
         self::assertSame(
-            '/activities?volunteer=' . $volunteer->getId(),
+            '/admin/activities?volunteer=' . $volunteer->getId(),
             $link->attr('href'),
         );
     }
@@ -709,7 +710,7 @@ final class VolunteerControllerTest extends WebTestCase
         $volunteer = VolunteerFactory::createOne();
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/volunteers/' . $volunteer->getId() . '/edit');
+        $crawler = $client->request('GET', '/admin/volunteers/' . $volunteer->getId() . '/edit');
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-delete-guard-note]'));
@@ -723,10 +724,10 @@ final class VolunteerControllerTest extends WebTestCase
 
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/volunteers');
+        $crawler = $client->request('GET', '/admin/volunteers');
         self::assertCount(25, $crawler->filter('table tbody tr'));
 
-        $crawler = $client->request('GET', '/volunteers?page=2');
+        $crawler = $client->request('GET', '/admin/volunteers?page=2');
         self::assertCount(1, $crawler->filter('table tbody tr'));
     }
 
@@ -739,10 +740,10 @@ final class VolunteerControllerTest extends WebTestCase
 
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/volunteers?sort=name&direction=asc');
+        $crawler = $client->request('GET', '/admin/volunteers?sort=name&direction=asc');
         self::assertStringContainsString('Aisha Achieng', $crawler->filter('table tbody tr')->first()->text());
 
-        $crawler = $client->request('GET', '/volunteers?sort=name&direction=desc');
+        $crawler = $client->request('GET', '/admin/volunteers?sort=name&direction=desc');
         self::assertStringContainsString('Zawadi Zuma', $crawler->filter('table tbody tr')->first()->text());
     }
 
@@ -759,7 +760,7 @@ final class VolunteerControllerTest extends WebTestCase
         VolunteerFactory::createOne(['firstName' => 'Zawadi', 'lastName' => 'Zuma']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/volunteers?sort=v.lastName&direction=sideways');
+        $crawler = $client->request('GET', '/admin/volunteers?sort=v.lastName&direction=sideways');
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Aisha Achieng', $crawler->filter('table tbody tr')->first()->text());
@@ -778,7 +779,7 @@ final class VolunteerControllerTest extends WebTestCase
         VolunteerFactory::createOne(['firstName' => 'Aisha', 'lastName' => 'Achieng']);
 
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/volunteers?sort[]=name&direction[]=desc');
+        $client->request('GET', '/admin/volunteers?sort[]=name&direction[]=desc');
 
         self::assertResponseIsSuccessful();
     }
@@ -796,7 +797,7 @@ final class VolunteerControllerTest extends WebTestCase
         VolunteerFactory::createOne();
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/volunteers?sort=name&direction=asc');
+        $crawler = $client->request('GET', '/admin/volunteers?sort=name&direction=asc');
 
         self::assertSame('Name', $crawler->filter('[data-sort-link="name"]')->text());
         self::assertSame('ascending', $crawler->filter('thead th')->first()->attr('aria-sort'));
@@ -813,7 +814,7 @@ final class VolunteerControllerTest extends WebTestCase
         VolunteerFactory::createMany(26);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/volunteers?page=2&perPage=50');
+        $crawler = $client->request('GET', '/admin/volunteers?page=2&perPage=50');
 
         $href = (string) $crawler->filter('[data-sort-link="email"]')->attr('href');
 
@@ -837,7 +838,7 @@ final class VolunteerControllerTest extends WebTestCase
         VolunteerFactory::createMany(26);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/volunteers');
+        $crawler = $client->request('GET', '/admin/volunteers');
 
         self::assertSame('preserve', $crawler->filter('meta[name="turbo-refresh-scroll"]')->attr('content'));
 
@@ -863,10 +864,10 @@ final class VolunteerControllerTest extends WebTestCase
 
         $client->loginUser(UserFactory::createOne());
 
-        $firstPage = $client->request('GET', '/volunteers?sort=status&direction=asc')->filter('table tbody tr')->each(
+        $firstPage = $client->request('GET', '/admin/volunteers?sort=status&direction=asc')->filter('table tbody tr')->each(
             static fn($row) => $row->text(),
         );
-        $secondPage = $client->request('GET', '/volunteers?sort=status&direction=asc&page=2')->filter('table tbody tr')->each(
+        $secondPage = $client->request('GET', '/admin/volunteers?sort=status&direction=asc&page=2')->filter('table tbody tr')->each(
             static fn($row) => $row->text(),
         );
 
@@ -881,7 +882,7 @@ final class VolunteerControllerTest extends WebTestCase
         $client = static::createClient();
         $volunteer = VolunteerFactory::createOne(['firstName' => 'Aisha']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/edit");
 
         $form = $crawler->selectButton('Save')->form();
         $sources = $client->getContainer()->get(SourceRepository::class);
@@ -899,11 +900,11 @@ final class VolunteerControllerTest extends WebTestCase
         }
         $client->submit($form);
 
-        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}");
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
         $volunteer = self::reloadVolunteer($client, (int) $volunteer->getId());
         self::assertSame(['TikTok', 'Volunteer World'], $volunteer->getSources()->map(static fn($source): string => $source->getName())->getValues());
 
-        $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
         self::assertSelectorTextContains('[data-profile]', 'TikTok, Volunteer World');
     }
 
@@ -913,7 +914,7 @@ final class VolunteerControllerTest extends WebTestCase
         $client = static::createClient();
         $volunteer = VolunteerFactory::createOne(['firstName' => 'Aisha']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/edit");
 
         $form = $crawler->selectButton('Save')->form([
             'volunteer_form[nationality]' => 'DE',
@@ -936,7 +937,7 @@ final class VolunteerControllerTest extends WebTestCase
         }
         $client->submit($form);
 
-        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}");
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
         $volunteer = self::reloadVolunteer($client, (int) $volunteer->getId());
         self::assertSame('DE', $volunteer->getNationality());
         self::assertSame('KE', $volunteer->getCountryOfResidence());
@@ -946,7 +947,7 @@ final class VolunteerControllerTest extends WebTestCase
         self::assertNull($volunteer->getInterests());
         self::assertTrue($volunteer->isProfileIncomplete());
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
         self::assertSelectorTextContains('[data-profile]', 'Germany');
         self::assertSelectorTextContains('[data-profile]', 'Kenya');
         self::assertSelectorTextContains('[data-profile]', 'Anna (sister)');
@@ -961,7 +962,7 @@ final class VolunteerControllerTest extends WebTestCase
         $client = static::createClient();
         $volunteer = VolunteerFactory::createOne();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/edit");
 
         $client->submit($crawler->selectButton('Save')->form([
             'volunteer_form[dateOfBirth]' => new \DateTimeImmutable('+1 day')->format('Y-m-d'),
@@ -982,10 +983,10 @@ final class VolunteerControllerTest extends WebTestCase
         $volunteer = VolunteerFactory::createOne(['firstName' => 'Aisha']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
         self::assertCount(0, $crawler->filter('[data-background]'));
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/edit");
         $client->submit($crawler->selectButton('Save')->form([
             'volunteer_form[instagram]' => '@aisha',
             'volunteer_form[hobbies]' => 'Hiking',
@@ -993,14 +994,14 @@ final class VolunteerControllerTest extends WebTestCase
             'volunteer_form[employer]' => '',
         ]));
 
-        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}");
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
         $volunteer = self::reloadVolunteer($client, (int) $volunteer->getId());
         self::assertSame('@aisha', $volunteer->getInstagram());
         self::assertSame('Hiking', $volunteer->getHobbies());
         self::assertFalse($volunteer->getExperienceWithChildren());
         self::assertNull($volunteer->getEmployer());
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
         $background = $crawler->filter('[data-background] dt')->each(static fn($dt): string => $dt->text());
         self::assertSame(['Instagram', 'Previous volunteering with children', 'Hobbies'], $background);
         self::assertSame('@aisha', $crawler->filter('[data-background] a[href="https://www.instagram.com/aisha/"]')->text());
@@ -1029,7 +1030,7 @@ final class VolunteerControllerTest extends WebTestCase
         $volunteer = VolunteerFactory::createOne(['instagram' => $instagram]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
 
         $links = $crawler->filter('[data-background] a[href*="instagram.com"]');
         if (null === $url) {
@@ -1046,7 +1047,7 @@ final class VolunteerControllerTest extends WebTestCase
         $client = static::createClient();
         $volunteer = VolunteerFactory::createOne(['firstName' => 'Aisha']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/edit");
 
         $client->submit($crawler->selectButton('Save')->form([
             'volunteer_form[accommodationPreference]' => 'Host family',
@@ -1055,14 +1056,14 @@ final class VolunteerControllerTest extends WebTestCase
             'volunteer_form[driveFolderUrl]' => 'https://drive.google.com/drive/folders/abc123',
         ]));
 
-        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}");
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
         $volunteer = self::reloadVolunteer($client, (int) $volunteer->getId());
         self::assertSame('Host family', $volunteer->getAccommodationPreference());
         self::assertSame('JKIA, Nairobi', $volunteer->getPickupAirport());
         self::assertNull($volunteer->getSupervisor());
         self::assertSame('https://drive.google.com/drive/folders/abc123', $volunteer->getDriveFolderUrl());
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}");
         self::assertCount(1, $crawler->filter('[data-drive-folder] a[href="https://drive.google.com/drive/folders/abc123"][rel~="noopener"]'));
         self::assertSelectorTextContains('[data-profile]', 'Host family');
         self::assertSelectorTextContains('[data-profile]', 'JKIA, Nairobi');
@@ -1074,7 +1075,7 @@ final class VolunteerControllerTest extends WebTestCase
         $client = static::createClient();
         $volunteer = VolunteerFactory::createOne();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/edit");
 
         $client->submit($crawler->selectButton('Save')->form([
             'volunteer_form[driveFolderUrl]' => 'not a link',
@@ -1095,25 +1096,25 @@ final class VolunteerControllerTest extends WebTestCase
         $volunteer = VolunteerFactory::createOne();
         $client->loginUser(UserFactory::createOne());
         $id = (int) $volunteer->getId();
-        $crawler = $client->request('GET', "/volunteers/{$id}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$id}/edit");
 
         $client->submit($crawler->selectButton('Save')->form([
             'volunteer_form[passportNumber]' => 'c01x 00t47',
             'volunteer_form[passportExpiresOn]' => new \DateTimeImmutable('+2 years')->format('Y-m-d'),
         ]));
 
-        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}");
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
         $stored = self::getContainer()->get('doctrine.dbal.default_connection')
             ->fetchOne('SELECT passport_number_ciphertext FROM volunteer WHERE id = ?', [$id]);
         self::assertIsString($stored);
         self::assertStringNotContainsStringIgnoringCase('C01X00T47', $stored);
 
-        $client->request('GET', "/volunteers/{$id}");
+        $client->request('GET', "/admin/volunteers/{$id}");
         self::assertSelectorTextContains('[data-passport]', 'C01X00T47');
         self::assertSelectorNotExists('[data-passport-expired]');
         self::assertSelectorNotExists('[data-passport-expiring]');
 
-        $crawler = $client->request('GET', "/volunteers/{$id}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$id}/edit");
         self::assertInputValueSame('volunteer_form[passportNumber]', 'C01X00T47');
 
         $client->submit($crawler->selectButton('Save')->form(['volunteer_form[passportNumber]' => '']));
@@ -1126,7 +1127,7 @@ final class VolunteerControllerTest extends WebTestCase
         $client = static::createClient();
         $volunteer = VolunteerFactory::createOne();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/edit");
 
         $client->submit($crawler->selectButton('Save')->form([
             'volunteer_form[passportNumber]' => 'C01-X00',
@@ -1144,11 +1145,11 @@ final class VolunteerControllerTest extends WebTestCase
         $soon = VolunteerFactory::createOne(['passportExpiresOn' => new \DateTimeImmutable('+3 months midnight')]);
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('GET', "/volunteers/{$expired->getId()}");
+        $client->request('GET', "/admin/volunteers/{$expired->getId()}");
         self::assertSelectorExists('[data-passport-expired]');
         self::assertSelectorTextContains('[data-passport]', 'Number not on file');
 
-        $client->request('GET', "/volunteers/{$soon->getId()}");
+        $client->request('GET', "/admin/volunteers/{$soon->getId()}");
         self::assertSelectorExists('[data-passport-expiring]');
     }
 
@@ -1159,10 +1160,10 @@ final class VolunteerControllerTest extends WebTestCase
         $client = static::createClient();
         $volunteer = VolunteerFactory::createOne(['firstName' => 'Aisha', 'supervisor' => 'Kingsley']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/edit");
         $client->submit($crawler->selectButton('Save')->form(['volunteer_form[passportNumber]' => 'C01X00T47']));
 
-        $client->request('GET', '/volunteers/export.csv');
+        $client->request('GET', '/admin/volunteers/export.csv');
         $body = $client->getInternalResponse()->getContent();
         self::assertStringContainsString('Aisha', $body);
         self::assertStringNotContainsString('C01X00T47', $body);
@@ -1184,8 +1185,8 @@ final class VolunteerControllerTest extends WebTestCase
 
         self::submitPhoto($client, (int) $volunteer->getId(), $upload);
 
-        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}");
-        $client->request('GET', "/volunteers/{$volunteer->getId()}/photo");
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
+        $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/photo");
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'image/jpeg');
         self::assertStringContainsString('private', (string) $client->getResponse()->headers->get('Cache-Control'));
@@ -1221,7 +1222,7 @@ final class VolunteerControllerTest extends WebTestCase
         $client = static::createClient();
         $volunteer = VolunteerFactory::new()->withPhoto()->create();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', "/volunteers/{$volunteer->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/edit");
         self::assertCount(1, $crawler->filter('img[alt^="Current photo"]'));
 
         $form = $crawler->selectButton('Save')->form();
@@ -1230,9 +1231,9 @@ final class VolunteerControllerTest extends WebTestCase
         $checkbox->tick();
         $client->submit($form);
 
-        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}");
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
         self::assertSame(0, self::photoRows());
-        $client->request('GET', "/volunteers/{$volunteer->getId()}/photo");
+        $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/photo");
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -1243,10 +1244,10 @@ final class VolunteerControllerTest extends WebTestCase
         VolunteerFactory::new()->withPhoto()->create();
         self::assertSame(1, self::photoRows());
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/volunteers');
+        $client->request('GET', '/admin/volunteers');
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects('/volunteers');
+        self::assertResponseRedirects('/admin/volunteers');
         self::assertSame(0, self::photoRows());
     }
 
@@ -1258,10 +1259,10 @@ final class VolunteerControllerTest extends WebTestCase
         $without = VolunteerFactory::createOne(['firstName' => 'Aisha', 'lastName' => 'Njoroge']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$with->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$with->getId()}");
         self::assertCount(1, $crawler->filter('[data-volunteer-photo]'));
 
-        $crawler = $client->request('GET', "/volunteers/{$without->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$without->getId()}");
         self::assertCount(0, $crawler->filter('[data-volunteer-photo]'));
         self::assertSelectorTextContains('a[title="Add a photo"]', 'AN');
     }
@@ -1288,11 +1289,11 @@ final class VolunteerControllerTest extends WebTestCase
         $newcomer = VolunteerFactory::new()->withoutStay()->create();
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('GET', "/volunteers/{$current->getId()}");
+        $client->request('GET', "/admin/volunteers/{$current->getId()}");
         self::assertSelectorTextSame('[data-branch-of-attachment]', 'Nairobi (HQ)');
-        $client->request('GET', "/volunteers/{$former->getId()}");
+        $client->request('GET', "/admin/volunteers/{$former->getId()}");
         self::assertSelectorTextSame('[data-branch-of-attachment]', 'Mombasa');
-        $client->request('GET', "/volunteers/{$newcomer->getId()}");
+        $client->request('GET', "/admin/volunteers/{$newcomer->getId()}");
         self::assertSelectorTextSame('[data-branch-of-attachment]', '—');
     }
 
@@ -1313,11 +1314,11 @@ final class VolunteerControllerTest extends WebTestCase
         $newcomer = VolunteerFactory::createOne();
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('GET', "/volunteers/{$veteran->getId()}");
+        $client->request('GET', "/admin/volunteers/{$veteran->getId()}");
         self::assertSelectorTextSame('[data-volunteer-since]', 'Volunteer since ' . $today->modify('-20 days')->format('j F Y'));
-        $client->request('GET', "/volunteers/{$planned->getId()}");
+        $client->request('GET', "/admin/volunteers/{$planned->getId()}");
         self::assertSelectorTextSame('[data-volunteer-since]', 'First activity planned for ' . $today->modify('+5 days')->format('j F Y'));
-        $client->request('GET', "/volunteers/{$newcomer->getId()}");
+        $client->request('GET', "/admin/volunteers/{$newcomer->getId()}");
         self::assertSelectorTextSame('[data-volunteer-since]', 'Added on ' . $newcomer->getCreatedAt()->format('j F Y'));
     }
 
@@ -1333,11 +1334,11 @@ final class VolunteerControllerTest extends WebTestCase
         // loads volunteers from the database as it does in production.
         $client->getContainer()->get('doctrine')->getManager()->clear();
 
-        $crawler = $client->request('GET', '/volunteers?sort=name&direction=asc');
+        $crawler = $client->request('GET', '/admin/volunteers?sort=name&direction=asc');
 
         $rows = $crawler->filter('table tbody tr');
         self::assertSame(
-            "/volunteers/{$with->getId()}/photo?v={$photoId}&size=thumb",
+            "/admin/volunteers/{$with->getId()}/photo?v={$photoId}&size=thumb",
             $rows->eq(0)->filter('img[data-avatar]')->attr('src'),
         );
         self::assertCount(1, $rows->eq(1)->filter('[data-avatar-placeholder]'));
@@ -1360,7 +1361,7 @@ final class VolunteerControllerTest extends WebTestCase
         self::submitPhoto($client, (int) $volunteer->getId(), self::jpegWithExif(1200, 600));
         $photoId = self::reloadVolunteer($client, (int) $volunteer->getId())->getPhoto()?->getId();
 
-        $client->request('GET', "/volunteers/{$volunteer->getId()}/photo?v={$photoId}&size=thumb");
+        $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/photo?v={$photoId}&size=thumb");
         self::assertResponseIsSuccessful();
         $size = getimagesizefromstring((string) $client->getResponse()->getContent());
         self::assertIsArray($size);
@@ -1368,13 +1369,13 @@ final class VolunteerControllerTest extends WebTestCase
         self::assertStringContainsString('immutable', (string) $client->getResponse()->headers->get('Cache-Control'));
 
         // A stale or missing v must not be cached for a year.
-        $client->request('GET', "/volunteers/{$volunteer->getId()}/photo?v=stale");
+        $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/photo?v=stale");
         self::assertStringNotContainsString('immutable', (string) $client->getResponse()->headers->get('Cache-Control'));
     }
 
     private static function submitPhoto(KernelBrowser $client, int $volunteerId, string $path): void
     {
-        $form = $client->request('GET', "/volunteers/{$volunteerId}/edit")->selectButton('Save')->form();
+        $form = $client->request('GET', "/admin/volunteers/{$volunteerId}/edit")->selectButton('Save')->form();
         $field = $form['volunteer_form[photo]'];
         self::assertInstanceOf(FileFormField::class, $field);
         $field->upload($path);
@@ -1425,5 +1426,67 @@ final class VolunteerControllerTest extends WebTestCase
         file_put_contents($path, $jpeg);
 
         return $path;
+    }
+
+    /**
+     * Portal sign-ups on the staff side (ADR 0052): a pill on the list, a
+     * filter that reaches the export, a nav count that clears once someone
+     * opens the record, and the login removed with the volunteer.
+     */
+    #[Test]
+    public function onlineSignUpsAreBadgedFilteredAndCountedUntilOpened(): void
+    {
+        $client = static::createClient();
+        $account = VolunteerAccountFactory::createOne(['volunteer' => VolunteerFactory::new()->withoutStay()->with(['firstName' => 'Amani'])]);
+        VolunteerFactory::createOne(['firstName' => 'Baraka']);
+        $client->loginUser(UserFactory::createOne());
+
+        $crawler = $client->request('GET', '/admin/volunteers');
+        self::assertSelectorTextContains('[data-new-signups]', '1 new sign-up');
+        self::assertStringContainsString('Online', $crawler->filter('tr:contains("Amani")')->text());
+        self::assertStringNotContainsString('Online', $crawler->filter('tr:contains("Baraka")')->text());
+
+        $client->request('GET', '/admin/volunteers?signup=new');
+        self::assertSelectorTextContains('table', 'Amani');
+        self::assertSelectorTextNotContains('table', 'Baraka');
+
+        $client->request('GET', '/admin/volunteers/export.csv?signup=online');
+        $csv = $client->getInternalResponse()->getContent();
+        self::assertStringContainsString('Amani', $csv);
+        self::assertStringNotContainsString('Baraka', $csv);
+
+        $client->request('GET', "/admin/volunteers/{$account->getVolunteer()->getId()}");
+        self::assertSelectorTextContains('[data-volunteer-portal]', 'Signed up online on');
+        self::assertSelectorTextContains('[data-volunteer-portal]', 'no sensitive-data consent');
+
+        $client->request('GET', '/admin/volunteers');
+        self::assertSelectorNotExists('[data-new-signups]');
+        $client->request('GET', '/admin/volunteers?signup=new');
+        self::assertSelectorTextNotContains('table', 'Amani');
+    }
+
+    #[Test]
+    public function aMalformedSignUpFilterIsABadRequest(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(UserFactory::createOne());
+
+        $client->request('GET', '/admin/volunteers?signup=everyone');
+
+        self::assertResponseStatusCodeSame(400);
+    }
+
+    #[Test]
+    public function deletingAVolunteerDeletesTheirPortalLogin(): void
+    {
+        $client = static::createClient();
+        VolunteerAccountFactory::createOne();
+        $client->loginUser(UserFactory::createOne());
+
+        $client->request('GET', '/admin/volunteers');
+        $client->submitForm('Delete');
+
+        self::assertResponseRedirects('/admin/volunteers');
+        self::assertSame(0, VolunteerAccountFactory::repository()->count([]));
     }
 }

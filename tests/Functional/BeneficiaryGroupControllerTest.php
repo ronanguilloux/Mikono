@@ -27,7 +27,7 @@ final class BeneficiaryGroupControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
 
-        self::assertSame([], self::exportedRows($client, '/beneficiary-groups/export.csv'));
+        self::assertSame([], self::exportedRows($client, '/admin/beneficiary-groups/export.csv'));
     }
 
     #[Test]
@@ -35,14 +35,14 @@ final class BeneficiaryGroupControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/beneficiary-groups/new');
+        $crawler = $client->request('GET', '/admin/beneficiary-groups/new');
 
         $client->submit($crawler->selectButton('Save')->form([
             'beneficiary_group_form[name]' => 'Adolescent girls (10–19)',
             'beneficiary_group_form[description]' => 'Girls in the mentoring programs',
         ]));
 
-        self::assertResponseRedirects('/beneficiary-groups');
+        self::assertResponseRedirects('/admin/beneficiary-groups');
         self::assertSame('Girls in the mentoring programs', static::getContainer()->get(BeneficiaryGroupRepository::class)->findOneBy(['name' => 'Adolescent girls (10–19)'])?->getDescription());
     }
 
@@ -52,7 +52,7 @@ final class BeneficiaryGroupControllerTest extends WebTestCase
         $client = static::createClient();
         BeneficiaryGroupFactory::createOne(['name' => 'Families']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/beneficiary-groups/new');
+        $crawler = $client->request('GET', '/admin/beneficiary-groups/new');
 
         $client->submit($crawler->selectButton('Save')->form(['beneficiary_group_form[name]' => 'Families']));
 
@@ -65,11 +65,11 @@ final class BeneficiaryGroupControllerTest extends WebTestCase
         $client = static::createClient();
         $group = BeneficiaryGroupFactory::createOne(['name' => 'Pupils']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', sprintf('/beneficiary-groups/%d/edit', $group->getId()));
+        $crawler = $client->request('GET', sprintf('/admin/beneficiary-groups/%d/edit', $group->getId()));
 
         $client->submit($crawler->selectButton('Save')->form(['beneficiary_group_form[name]' => 'Primary school pupils']));
 
-        self::assertResponseRedirects('/beneficiary-groups');
+        self::assertResponseRedirects('/admin/beneficiary-groups');
         self::assertNotNull(static::getContainer()->get(BeneficiaryGroupRepository::class)->findOneBy(['name' => 'Primary school pupils']));
     }
 
@@ -79,10 +79,10 @@ final class BeneficiaryGroupControllerTest extends WebTestCase
         $client = static::createClient();
         BeneficiaryGroupFactory::createOne(['name' => 'Families']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/beneficiary-groups');
+        $crawler = $client->request('GET', '/admin/beneficiary-groups');
         $client->submit($crawler->filter('tr:contains("Families")')->selectButton('Delete')->form());
 
-        self::assertResponseRedirects('/beneficiary-groups');
+        self::assertResponseRedirects('/admin/beneficiary-groups');
         self::assertNull(static::getContainer()->get(BeneficiaryGroupRepository::class)->findOneBy(['name' => 'Families']));
     }
 
@@ -93,10 +93,10 @@ final class BeneficiaryGroupControllerTest extends WebTestCase
         ProgramFactory::createOne(['beneficiaryGroups' => [BeneficiaryGroupFactory::createOne(['name' => 'Families'])]]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/beneficiary-groups');
+        $crawler = $client->request('GET', '/admin/beneficiary-groups');
         $client->submit($crawler->filter('tr:contains("Families")')->selectButton('Delete')->form());
 
-        self::assertResponseRedirects('/beneficiary-groups');
+        self::assertResponseRedirects('/admin/beneficiary-groups');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Cannot delete Families — 1 program serves it.');
     }
