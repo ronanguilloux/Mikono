@@ -10,7 +10,7 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
- * A volunteer's own login to the portal (/join, /my). Kept apart from both
+ * A volunteer's own login to the portal (/join, /login, /profile). Kept apart from both
  * Volunteer and the staff User on purpose (ADR 0052):
  *
  * - the login must be unique, while Volunteer::$email is an optional contact

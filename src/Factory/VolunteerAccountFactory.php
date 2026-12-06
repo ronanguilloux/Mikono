@@ -12,7 +12,7 @@ use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
  * from the roster archive (ADR 0012), and nobody there signed up online.
  *
  * The password is hashed by the factory, so a test can log in through
- * /my/login with PLAIN_PASSWORD.
+ * /login with PLAIN_PASSWORD.
  *
  * @extends PersistentObjectFactory<VolunteerAccount>
  */

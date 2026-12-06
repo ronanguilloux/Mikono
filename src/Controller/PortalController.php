@@ -27,19 +27,19 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 /**
- * The volunteer portal (ADR 0052): a public sign-up at /join, then the
- * volunteer's own profile under /my, one short page at a time.
+ * The volunteer portal (ADR 0052), which owns the site's root (ADR 0053): a
+ * public sign-up at /join, then the volunteer's own profile at /profile, one
+ * short page at a time.
  *
- * Every /my action takes the volunteer from the signed-in account, never
- * from the URL, so nobody can reach another volunteer's record. Route names
- * start with `portal_`, never `volunteer_`, which RouteSmokeTest reads as a
- * volunteer id. PortalGate turns every one of them into a 404 while the
- * portal is closed.
+ * Every signed-in action takes the volunteer from the account, never from
+ * the URL, so nobody can reach another volunteer's record. Route names start
+ * with `portal_`, never `volunteer_`, which RouteSmokeTest reads as a
+ * volunteer id.
  */
 #[Route(name: 'portal_')]
 final class PortalController extends AbstractController
 {
-    /** What /my/profile counts towards "complete": the profile nudge's fields, plus a stay. */
+    /** What /profile counts towards "complete": the profile nudge's fields, plus a stay. */
     private const array CHECKLIST_LABELS = [
         'nationality' => 'Nationality',
         'countryOfResidence' => 'Country you live in',
@@ -60,6 +60,17 @@ final class PortalController extends AbstractController
         #[Autowire(service: 'limiter.portal_join')]
         private readonly RateLimiterFactoryInterface $joinLimiter,
     ) {}
+
+    /**
+     * The site's front door is the volunteers' (ADR 0053): straight to their
+     * profile once signed in, to the sign-up otherwise. Staff work under
+     * /admin.
+     */
+    #[Route('/', name: 'home', methods: ['GET'])]
+    public function home(): Response
+    {
+        return $this->redirectToRoute($this->getUser() instanceof VolunteerAccount ? 'portal_profile' : 'portal_join');
+    }
 
     #[Route('/join', name: 'join', methods: ['GET', 'POST'])]
     public function join(Request $request): Response
@@ -108,13 +119,13 @@ final class PortalController extends AbstractController
         ]);
     }
 
-    #[Route('/join/privacy', name: 'privacy', methods: ['GET'])]
+    #[Route('/privacy', name: 'privacy', methods: ['GET'])]
     public function privacy(): Response
     {
         return $this->render('portal/privacy.html.twig');
     }
 
-    #[Route('/my/login', name: 'login', methods: ['GET', 'POST'])]
+    #[Route('/login', name: 'login', methods: ['GET', 'POST'])]
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
         if ($this->getUser() instanceof VolunteerAccount) {
@@ -127,13 +138,13 @@ final class PortalController extends AbstractController
         ]);
     }
 
-    #[Route('/my/logout', name: 'logout', methods: ['GET'])]
+    #[Route('/logout', name: 'logout', methods: ['GET'])]
     public function logout(): never
     {
         throw new \LogicException('The portal firewall intercepts this route.');
     }
 
-    #[Route('/my/profile', name: 'profile', methods: ['GET'])]
+    #[Route('/profile', name: 'profile', methods: ['GET'])]
     public function profile(): Response
     {
         $account = $this->account();
@@ -168,7 +179,7 @@ final class PortalController extends AbstractController
         ]);
     }
 
-    #[Route('/my/profile/{step}', name: 'section', methods: ['GET', 'POST'], requirements: ['step' => '[a-z]+'])]
+    #[Route('/profile/{step}', name: 'section', methods: ['GET', 'POST'], requirements: ['step' => '[a-z]+'])]
     public function section(Request $request, string $step): Response
     {
         $portalStep = PortalStep::tryFrom($step) ?? throw $this->createNotFoundException(sprintf('There is no "%s" page.', $step));
@@ -205,7 +216,7 @@ final class PortalController extends AbstractController
         ]);
     }
 
-    #[Route('/my/password', name: 'password', methods: ['GET', 'POST'])]
+    #[Route('/password', name: 'password', methods: ['GET', 'POST'])]
     public function password(Request $request): Response
     {
         $account = $this->account();

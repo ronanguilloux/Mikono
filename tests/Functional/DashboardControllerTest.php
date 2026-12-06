@@ -36,7 +36,7 @@ final class DashboardControllerTest extends WebTestCase
         ]);
 
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/');
+        $client->request('GET', '/admin');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', "Today's roster");
@@ -60,7 +60,7 @@ final class DashboardControllerTest extends WebTestCase
         ]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/admin');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', "Tomorrow's roster");
@@ -75,7 +75,7 @@ final class DashboardControllerTest extends WebTestCase
         // "+ Plan activity" opens the batch form already dated tomorrow.
         self::assertSame(
             1,
-            $crawler->filter(sprintf('a[href="/activities/new?date=%s"]', $tomorrow->format('Y-m-d')))->count(),
+            $crawler->filter(sprintf('a[href="/admin/activities/new?date=%s"]', $tomorrow->format('Y-m-d')))->count(),
         );
     }
 
@@ -90,7 +90,7 @@ final class DashboardControllerTest extends WebTestCase
         ]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/admin');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Projects needing volunteers');
@@ -98,7 +98,7 @@ final class DashboardControllerTest extends WebTestCase
         self::assertSelectorTextContains('body', '58 days');
         self::assertSame(
             1,
-            $crawler->filter(sprintf('a[href="/activities/new?project=%d"]', $project->getId()))->count(),
+            $crawler->filter(sprintf('a[href="/admin/activities/new?project=%d"]', $project->getId()))->count(),
         );
     }
 
@@ -113,7 +113,7 @@ final class DashboardControllerTest extends WebTestCase
         }
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/admin');
 
         self::assertResponseIsSuccessful();
         $names = static fn(string $heading): array => $crawler
@@ -123,8 +123,8 @@ final class DashboardControllerTest extends WebTestCase
         self::assertSame(array_map(static fn(int $i): string => "Recent {$i}", range(1, 10)), $names('recent-projects-heading'));
         // Longest quiet first, so "Quiet 11" leads and "Quiet 1" drops off.
         self::assertSame(array_map(static fn(int $i): string => "Quiet {$i}", range(11, 2)), $names('quiet-projects-heading'));
-        self::assertSame(1, $crawler->filter('section[aria-labelledby="recent-projects-heading"] a[href="/reports/projects?sort=lastActivity&direction=desc"]')->count());
-        self::assertSame(1, $crawler->filter('section[aria-labelledby="quiet-projects-heading"] a[href="/reports/projects"]')->count());
+        self::assertSame(1, $crawler->filter('section[aria-labelledby="recent-projects-heading"] a[href="/admin/reports/projects?sort=lastActivity&direction=desc"]')->count());
+        self::assertSame(1, $crawler->filter('section[aria-labelledby="quiet-projects-heading"] a[href="/admin/reports/projects"]')->count());
     }
 
     #[Test]
@@ -137,7 +137,7 @@ final class DashboardControllerTest extends WebTestCase
         ]);
 
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/');
+        $client->request('GET', '/admin');
 
         self::assertSelectorTextContains('section[aria-labelledby="recent-projects-heading"] li', 'Kibera Library');
         self::assertSelectorTextContains('section[aria-labelledby="recent-projects-heading"] li', 'Planned');
@@ -150,7 +150,7 @@ final class DashboardControllerTest extends WebTestCase
         ProjectFactory::createOne(['name' => 'Nyali Beach']);
 
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/');
+        $client->request('GET', '/admin');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#quiet-projects-heading + p', 'Never visited');
@@ -171,7 +171,7 @@ final class DashboardControllerTest extends WebTestCase
         ]);
 
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/');
+        $client->request('GET', '/admin');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextNotContains('body', 'Long Gone');
@@ -184,7 +184,7 @@ final class DashboardControllerTest extends WebTestCase
         $program = ProgramFactory::createOne(['project' => ProjectFactory::createOne(['name' => 'Nyali Beach'])]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', sprintf('/activities/new?project=%d', $program->getProject()?->getId()));
+        $crawler = $client->request('GET', sprintf('/admin/activities/new?project=%d', $program->getProject()?->getId()));
 
         self::assertResponseIsSuccessful();
         self::assertSame(
@@ -202,7 +202,7 @@ final class DashboardControllerTest extends WebTestCase
         ProgramFactory::createMany(2, ['project' => $project]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', sprintf('/activities/new?project=%d', $project->getId()));
+        $crawler = $client->request('GET', sprintf('/admin/activities/new?project=%d', $project->getId()));
 
         self::assertResponseIsSuccessful();
         // Only the placeholder is selected, as on an empty form.
@@ -214,7 +214,7 @@ final class DashboardControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne(['fullName' => 'Ronan Guilloux']));
-        $client->request('GET', '/');
+        $client->request('GET', '/admin');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Ronan Guilloux');
@@ -227,9 +227,9 @@ final class DashboardControllerTest extends WebTestCase
     public function requiresLogin(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/');
+        $client->request('GET', '/admin');
 
-        self::assertResponseRedirects('/login');
+        self::assertResponseRedirects('/admin/login');
     }
 
     #[Test]
@@ -242,13 +242,13 @@ final class DashboardControllerTest extends WebTestCase
         ]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/admin');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#reminders-heading', 'Reminders');
         self::assertSelectorTextContains('[data-birthday-days="0"]', "It's Nadia's birthday today!");
         self::assertSame(
-            sprintf('/volunteers/%d', $volunteer->getId()),
+            sprintf('/admin/volunteers/%d', $volunteer->getId()),
             $crawler->filter('[data-birthday-days="0"] a')->attr('href'),
         );
     }
@@ -261,7 +261,7 @@ final class DashboardControllerTest extends WebTestCase
         VolunteerFactory::createOne(['dateOfBirth' => null]);
 
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/');
+        $client->request('GET', '/admin');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('#reminders-heading');
@@ -276,14 +276,14 @@ final class DashboardControllerTest extends WebTestCase
         StayFactory::createOne(['volunteer' => $volunteer, 'startDate' => $tomorrow, 'endDate' => $tomorrow->modify('+2 weeks')]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/admin');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#reminders-heading', 'Reminders');
         self::assertSelectorTextContains('[data-arrival-days="1"]', 'Amani Otieno');
         self::assertSelectorTextContains('[data-arrival-heading]', 'Arriving tomorrow at Nairobi (HQ)');
         self::assertSame(
-            sprintf('/volunteers/%d', $volunteer->getId()),
+            sprintf('/admin/volunteers/%d', $volunteer->getId()),
             $crawler->filter('[data-arrival-days="1"] a')->attr('href'),
         );
     }
@@ -297,11 +297,11 @@ final class DashboardControllerTest extends WebTestCase
         $stay = StayFactory::createOne(['volunteer' => $volunteer, 'startDate' => $today->modify('-2 weeks'), 'endDate' => $today]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/admin');
 
         self::assertSelectorTextContains('[data-departure-days="0"]', "Today is Margarita's last day at Nairobi (HQ)");
         self::assertSame(
-            sprintf('/stays/%d', $stay->getId()),
+            sprintf('/admin/stays/%d', $stay->getId()),
             $crawler->filter('[data-departure-days="0"]')->selectLink('See the stay →')->attr('href'),
         );
     }
@@ -318,7 +318,7 @@ final class DashboardControllerTest extends WebTestCase
         }
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/admin');
 
         self::assertSame(
             ['Arriving in 3 days at Mombasa', 'Arriving tomorrow at Nairobi (HQ)'],
@@ -344,12 +344,12 @@ final class DashboardControllerTest extends WebTestCase
         ]);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/admin');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-anniversary-days="0"]', 'One year ago today, Nadia achieved “Building a Library” as part of the Project X project in Nairobi (HQ). A lasting difference');
         self::assertSame(
-            [sprintf('/volunteers/%d', $volunteer->getId()), sprintf('/projects/%d', $project->getId())],
+            [sprintf('/admin/volunteers/%d', $volunteer->getId()), sprintf('/admin/projects/%d', $project->getId())],
             $crawler->filter('[data-anniversary-days="0"] a')->each(static fn($a) => $a->attr('href')),
         );
     }
@@ -372,13 +372,13 @@ final class DashboardControllerTest extends WebTestCase
         }
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/admin');
 
         $chart = $crawler->filter('[data-occupancy] figure')->reduce(static fn($figure): bool => str_contains($figure->filter('figcaption')->text(), 'Mombasa'));
         self::assertCount(1, $chart);
         self::assertStringContainsString('Over capacity from the week of ' . $today->modify('monday this week')->format('j M'), $chart->text());
         self::assertCount(1, $chart->filter('[data-limit]'));
         self::assertSame('2', $chart->filter('table tbody tr')->first()->filter('td')->text());
-        self::assertSame(sprintf('/branches/%d', $mombasa->getId()), $chart->filter('figcaption a')->attr('href'));
+        self::assertSame(sprintf('/admin/branches/%d', $mombasa->getId()), $chart->filter('figcaption a')->attr('href'));
     }
 }

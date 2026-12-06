@@ -5,7 +5,13 @@ Volunteer Manager can track volunteers working at UCESCO's projects in
 Kibera (Nairobi) and Mombasa: login-protected CRUD for Volunteers,
 Projects, Activity Types, Escorts, Users and Activities (the log entries),
 a home screen of daily rosters, a Reports menu (`/reports/volunteers`,
-`/reports/achievements`), and an admin `/usage` screen.
+`/reports/achievements`), and an admin `/usage` screen — all under
+`/admin`. The site's root is a volunteer portal where volunteers sign up
+and keep their own profile up to date
+([ADR 0053](docs/adr/0053-serve-the-staff-screens-under-admin-and-the-volunteer-portal-at-the-root.md)).
+**Staff paths in this file, the ADRs and the cards are written without
+their `/admin` prefix** (`/usage` means `/admin/usage`); commands below
+spell it out.
 Stack decision:
 [ADR 0003](docs/adr/0003-adopt-docker-frankenphp-symfony-sqlite-tailwind-for-volunteer-manager.md);
 narrative: `docs/brainstorm/02-volunteer-manager-v0.1-context.md`.
@@ -168,12 +174,25 @@ implements it.
   2026-10-17 that all legacy volunteer data be imported and kept; the
   ODPC review follows the import
   ([card](docs/project/backlog/odpc-compliance-review-of-imported-data.md)).
-- **The volunteer portal** (`/join`, `/my`) lets a volunteer sign up and
-  edit their own record
-  ([ADR 0052](docs/adr/0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md)).
-  It has its own `portal` firewall and `VolunteerAccount` provider, and the
-  role `ROLE_VOLUNTEER`. **Never put that role under `ROLE_USER`**: every
-  volunteer would get every list and every export. Traps:
+- **The volunteer portal** owns the root (`/`, `/join`, `/login`,
+  `/privacy`, `/profile`, `/password`) and lets a volunteer sign up and edit
+  their own record
+  ([ADR 0052](docs/adr/0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md),
+  [ADR 0053](docs/adr/0053-serve-the-staff-screens-under-admin-and-the-volunteer-portal-at-the-root.md)).
+  Its `portal` firewall is the catch-all with its own `VolunteerAccount`
+  provider and the role `ROLE_VOLUNTEER`; the staff `main` firewall covers
+  `/admin` and `/authorize`. **Never put `ROLE_VOLUNTEER` under
+  `ROLE_USER`**: every volunteer would get every list and every export.
+  Traps:
+  - **A staff controller goes in `src/Controller/Admin/`**, which
+    `config/routes.yaml` prefixes with `/admin`. Left in `src/Controller/`,
+    it lands at the root under the volunteers' firewall;
+    `RouteSmokeTest::everyStaffRouteLivesUnderAdmin` catches it. Only the
+    portal, `/api`, `/mcp` and the OAuth endpoints live at the root.
+  - Access control is default-deny on both sides: a new root page is
+    volunteer-only, and a public one must be added to the public rule in
+    `security.yaml`.
+  - Old staff URLs (`/volunteers`…) are not redirected; they 404.
   - Route names start with `portal_`, never `volunteer_`, which
     `RouteSmokeTest` reads as a volunteer id.
   - The staff nav is drawn on `is_granted('ROLE_USER')`, never on `app.user`:
@@ -191,8 +210,9 @@ implements it.
     confirmed, so a new staff write path needs nothing.
   - Don't name a static method after a Twig-read getter. `Stay::selfDeclared()`
     once shadowed `isSelfDeclared()` and tagged every stay.
-  - `VOLUNTEER_PORTAL_ENABLED` (0 by default) keeps the whole portal a 404
-    in production until UCESCO agrees the privacy text and
+  - The portal is open wherever the app runs: there is no feature flag. Its
+    privacy notice is a draft until UCESCO agrees it, and a forgotten
+    password has no self-service fix until
     [the reset/email card](docs/project/backlog/volunteer-password-reset-and-email.md)
     is done.
   - The Volunteer Manager's contact details (`PORTAL_CONTACT_*`) live in env
@@ -512,7 +532,7 @@ process, hiding template/PHP edits in dev until a restart.
   ```bash
   docker compose exec php php scripts/panther-screenshot.php \
     --login --email=ronan.guilloux@gmail.com --password=<dev-password> \
-    --path=/reports/volunteers --width=375 --height=812 \
+    --path=/admin/reports/volunteers --width=375 --height=812 \
     --wait-selector='header' --out=mobile-nav.png
   docker compose cp php:/app/var/screenshots/mobile-nav.png ./mobile-nav.png
   ```
@@ -525,7 +545,7 @@ process, hiding template/PHP edits in dev until a restart.
   ```bash
   docker compose exec php php scripts/gremlins.php --login \
     --email=ronan.guilloux@gmail.com --password=<dev-password> \
-    --path=/activities/new --seed=1 --gremlins=500
+    --path=/admin/activities/new --seed=1 --gremlins=500
   docker compose exec php bin/console foundry:load-fixtures --no-interaction
   ```
 
@@ -607,7 +627,7 @@ in [`deployment-plan.md`](docs/project/deployment-plan.md)):
   needs `docker compose build php`.
 - Backups: `scripts/backup-db.sh` (host-side, hot `VACUUM INTO`, no
   downtime, no `sqlite3` binary needed).
-- **Which screens get used:** open `/usage` (Admin → Usage, admin only).
+- **Which screens get used:** open `/admin/usage` (Admin → Usage, admin only).
   No `gtag`, Plausible or Matomo goes into this app
   ([ADR 0021](docs/adr/0021-read-usage-from-an-in-app-usage-screen-over-the-caddy-access-log.md)).
   For a question the screen doesn't answer, the log is NDJSON and `jq`

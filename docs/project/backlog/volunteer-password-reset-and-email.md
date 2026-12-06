@@ -12,7 +12,7 @@ epic: production-readiness
 ## Why
 
 The volunteer portal ([ADR 0052](../../adr/0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md))
-lets a volunteer sign up at `/join` and come back to `/my/profile` with
+lets a volunteer sign up at `/join` and come back to `/profile` with
 their email and password. Nothing helps someone who forgot that password,
 and a volunteer typically signs up, then returns weeks later just before
 travelling. Without a reset, each forgotten password is a profile only the
@@ -24,10 +24,9 @@ they have no password to log in with. A reset email is the proof of
 ownership that lets them claim that record safely. Linking by email alone
 would hand the record to anyone who typed the address.
 
-**This gates the portal's production launch**, together with UCESCO
-agreeing the privacy text
-([volunteer-privacy-notice-and-consent](volunteer-privacy-notice-and-consent.md)).
-Until both are done, `VOLUNTEER_PORTAL_ENABLED` stays `0` in production.
+**The portal is already open** ([ADR 0053](../../adr/0053-serve-the-staff-screens-under-admin-and-the-volunteer-portal-at-the-root.md)),
+so until this is done every forgotten password, and every imported
+volunteer who tries to sign up, lands on the Volunteer Manager.
 
 ## Done when
 
@@ -43,7 +42,7 @@ Until both are done, `VOLUNTEER_PORTAL_ENABLED` stays `0` in production.
   ([production-hostname-dns](production-hostname-dns.md)). Its data
   processing terms are checked against ADR 0034 rule 8, since it receives
   volunteers' emails.
-- "Forgot your password?" on `/my/login` and in `/join`'s "already known"
+- "Forgot your password?" on `/login` and in `/join`'s "already known"
   message becomes a working link, rate-limited like `/join`.
 - A legacy volunteer can claim their imported record through the same
   email, without creating a duplicate.

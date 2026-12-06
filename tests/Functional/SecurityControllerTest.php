@@ -19,9 +19,9 @@ final class SecurityControllerTest extends WebTestCase
     public function unauthenticatedRequestRedirectsToLogin(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/');
+        $client->request('GET', '/admin');
 
-        self::assertResponseRedirects('/login');
+        self::assertResponseRedirects('/admin/login');
     }
 
     #[Test]
@@ -30,7 +30,7 @@ final class SecurityControllerTest extends WebTestCase
         $client = static::createClient();
         UserFactory::createOne(['email' => 'vm@example.org']);
 
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/admin/login');
 
         $form = $crawler->selectButton('Sign in')->form([
             '_username' => 'vm@example.org',
@@ -38,7 +38,7 @@ final class SecurityControllerTest extends WebTestCase
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/login');
+        self::assertResponseRedirects('/admin/login');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Invalid credentials');
     }
@@ -49,7 +49,7 @@ final class SecurityControllerTest extends WebTestCase
         $client = static::createClient();
         UserFactory::createOne(['email' => 'vm@example.org']);
 
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/admin/login');
 
         $form = $crawler->selectButton('Sign in')->form([
             '_username' => 'vm@example.org',
@@ -57,7 +57,7 @@ final class SecurityControllerTest extends WebTestCase
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/admin');
     }
 
     #[Test]
@@ -66,7 +66,7 @@ final class SecurityControllerTest extends WebTestCase
         $client = static::createClient();
         UserFactory::new()->inactive()->create(['email' => 'gone@example.org']);
 
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/admin/login');
 
         $form = $crawler->selectButton('Sign in')->form([
             '_username' => 'gone@example.org',
@@ -74,7 +74,7 @@ final class SecurityControllerTest extends WebTestCase
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/login');
+        self::assertResponseRedirects('/admin/login');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'deactivated');
     }
@@ -130,16 +130,16 @@ final class SecurityControllerTest extends WebTestCase
         $user = UserFactory::createOne();
         $client->loginUser($user);
 
-        $client->request('GET', '/logout');
-        self::assertResponseRedirects('/login');
+        $client->request('GET', '/admin/logout');
+        self::assertResponseRedirects('/admin/login');
 
-        $client->request('GET', '/');
-        self::assertResponseRedirects('/login');
+        $client->request('GET', '/admin');
+        self::assertResponseRedirects('/admin/login');
     }
 
     private function submitLogin(KernelBrowser $client, string $email, string $password): void
     {
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/admin/login');
         $client->submit($crawler->selectButton('Sign in')->form([
             '_username' => $email,
             '_password' => $password,

@@ -36,11 +36,11 @@ final class ConnectAiControllerTest extends WebTestCase
     /** @return iterable<array{string}> */
     public static function pages(): iterable
     {
-        yield ['/connect-ai'];
-        yield ['/connect-ai/readable'];
-        yield ['/connect-ai/claude'];
-        yield ['/connect-ai/chatgpt'];
-        yield ['/connect-ai/gemini'];
+        yield ['/admin/connect-ai'];
+        yield ['/admin/connect-ai/readable'];
+        yield ['/admin/connect-ai/claude'];
+        yield ['/admin/connect-ai/chatgpt'];
+        yield ['/admin/connect-ai/gemini'];
     }
 
     #[Test]
@@ -48,12 +48,12 @@ final class ConnectAiControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
-        $client->request('GET', '/connect-ai');
-        self::assertSelectorExists('header a[href="/connect-ai"]');
+        $client->request('GET', '/admin/connect-ai');
+        self::assertSelectorExists('header a[href="/admin/connect-ai"]');
 
         $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER']]));
-        $client->request('GET', '/');
-        self::assertSelectorNotExists('header a[href="/connect-ai"]');
+        $client->request('GET', '/admin');
+        self::assertSelectorNotExists('header a[href="/admin/connect-ai"]');
     }
 
     #[Test]
@@ -62,7 +62,7 @@ final class ConnectAiControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $client->request('GET', '/connect-ai/claude');
+        $client->request('GET', '/admin/connect-ai/claude');
 
         self::assertSelectorExists('input#mcp-url[value="https://localhost/mcp"]');
         self::assertSelectorExists('input#client-id[value="claude"]');
@@ -75,7 +75,7 @@ final class ConnectAiControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $client->request('GET', '/connect-ai/chatgpt');
+        $client->request('GET', '/admin/connect-ai/chatgpt');
 
         self::assertSelectorExists('input#mcp-url[value="https://localhost/mcp"]');
         self::assertSelectorExists('input#client-id[value="chatgpt"]');
@@ -89,7 +89,7 @@ final class ConnectAiControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $crawler = $client->request('GET', '/connect-ai/readable');
+        $crawler = $client->request('GET', '/admin/connect-ai/readable');
 
         // Every panel is in the HTML, so the list works without JavaScript.
         self::assertCount(16, $crawler->filter('[data-readable-map] [data-field-map-target="panel"]'));
@@ -115,9 +115,9 @@ final class ConnectAiControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $client->request('GET', '/connect-ai');
+        $client->request('GET', '/admin/connect-ai');
 
-        self::assertSelectorExists('main a[href="/connect-ai/readable"], a[href="/connect-ai/readable"]');
+        self::assertSelectorExists('main a[href="/admin/connect-ai/readable"], a[href="/admin/connect-ai/readable"]');
         self::assertSelectorTextContains('#apps-heading', 'AI Assistants');
         self::assertSelectorNotExists('[data-readable-map]');
     }
@@ -128,11 +128,11 @@ final class ConnectAiControllerTest extends WebTestCase
         $client = static::createClient();
         $admin = UserFactory::new()->admin()->create();
         $client->loginUser($admin);
-        $client->request('GET', '/connect-ai');
+        $client->request('GET', '/admin/connect-ai');
         self::assertSelectorTextContains('[data-connection]', "isn't connected");
 
         self::obtainTokens($client, $admin, 'claude', null);
-        $client->request('GET', '/connect-ai');
+        $client->request('GET', '/admin/connect-ai');
 
         self::assertSelectorTextContains('[data-connection]', 'Your account is connected');
     }
@@ -191,7 +191,7 @@ final class ConnectAiControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $client->request('POST', '/connect-ai/disconnect', ['_token' => 'forged']);
+        $client->request('POST', '/admin/connect-ai/disconnect', ['_token' => 'forged']);
 
         self::assertResponseStatusCodeSame(403);
     }
@@ -199,9 +199,9 @@ final class ConnectAiControllerTest extends WebTestCase
     private static function disconnect(KernelBrowser $client, User $admin): void
     {
         $client->loginUser($admin);
-        $crawler = $client->request('GET', '/connect-ai');
+        $crawler = $client->request('GET', '/admin/connect-ai');
         $client->submit($crawler->selectButton('Disconnect')->form());
-        self::assertResponseRedirects('/connect-ai');
+        self::assertResponseRedirects('/admin/connect-ai');
     }
 
     private static function prune(KernelBrowser $client): void

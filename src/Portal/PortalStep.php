@@ -6,7 +6,7 @@ namespace App\Portal;
 
 /**
  * The section pages of a volunteer's own profile, in the order the portal
- * walks them, and the allowlist for `/my/profile/{step}`: an unknown slug is
+ * walks them, and the allowlist for `/profile/{step}`: an unknown slug is
  * a 404, never a fallback (ADR 0023). Short pages saved one at a time, so a
  * dropped connection or an upload error loses one page at most (ADR 0052).
  *

@@ -59,8 +59,9 @@ from `/authorize`, and discovery sets
 clients, Claude included.
 
 - **Discovery promises it on errors too**, so the listener must see every code
-  or error redirect. The redirect to `/login` carries neither and stays
-  untouched.
+  or error redirect. The redirect to the staff login, `/admin/login`
+  ([ADR 0053](0053-serve-the-staff-screens-under-admin-and-the-volunteer-portal-at-the-root.md)),
+  carries neither and stays untouched.
 - **The bundle has no option for this.** By OpenAI's docs, removing the listener
   or the discovery flag moves ChatGPT back to a per-connection callback, which
   the seeded redirect refuses.

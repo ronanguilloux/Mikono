@@ -38,10 +38,12 @@ rules 2–4.
   ([ADR 0052](../../adr/0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md))
   already shows a **draft** of it: the short layer in
   `templates/portal/_privacy_summary.html.twig` and the full text at
-  `/join/privacy` (`templates/portal/privacy.html.twig`), with every
-  unsettled fact in square brackets. Agreeing the text means replacing
-  those drafts, dropping the "Draft" label (`_draft.html.twig`), and then
-  the portal may open in production. Volunteers whom staff enter are still
+  `/privacy` (`templates/portal/privacy.html.twig`), with every unsettled
+  fact in square brackets. **The portal is open, so that draft is what
+  volunteers read today**
+  ([ADR 0053](../../adr/0053-serve-the-staff-screens-under-admin-and-the-volunteer-portal-at-the-root.md)).
+  Agreeing the text means replacing those drafts and dropping the "Draft"
+  label (`_draft.html.twig`). Volunteers whom staff enter are still
   handed the notice at onboarding.
 - **Consent record:** `Volunteer::$privacyNoticeAcknowledgedAt` and
   `Volunteer::$sensitiveDataConsentAt` exist (ADR 0052) and are filled by

@@ -37,14 +37,14 @@ final class JoinTest extends WebTestCase
         // The Volunteer Manager's own number is for signed-in volunteers only.
         self::assertStringNotContainsString('254700000000', (string) $client->getResponse()->getContent());
         // No staff navigation for a visitor.
-        self::assertSelectorNotExists('a[href="/volunteers"]');
+        self::assertSelectorNotExists('a[href="/admin/volunteers"]');
     }
 
     #[Test]
     public function theFullPrivacyNoticeIsPublic(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/join/privacy');
+        $client->request('GET', '/privacy');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Privacy notice for volunteers');
@@ -58,7 +58,7 @@ final class JoinTest extends WebTestCase
 
         $this->join($client, 'Amani', 'Amani.Wanjiru@Example.org');
 
-        self::assertResponseRedirects('/my/profile/about');
+        self::assertResponseRedirects('/profile/about');
         $client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'About you');
@@ -111,7 +111,7 @@ final class JoinTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('body', 'This email is already known to UCESCO.');
-        self::assertSelectorExists('a[href="/my/login"]');
+        self::assertSelectorExists('a[href="/login"]');
         self::assertSelectorExists('a[href="mailto:volunteer@ucesco.org"]');
         self::assertStringNotContainsString('254700000000', (string) $client->getResponse()->getContent());
         self::assertSame(1, $this->accounts()->count([]));
@@ -160,7 +160,7 @@ final class JoinTest extends WebTestCase
 
         $client->request('GET', '/join');
 
-        self::assertResponseRedirects('/my/profile');
+        self::assertResponseRedirects('/profile');
     }
 
     private function join(KernelBrowser $client, string $firstName, string $email, string $password = self::PASSWORD, bool $acknowledge = true): void

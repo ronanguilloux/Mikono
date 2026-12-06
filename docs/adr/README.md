@@ -89,6 +89,7 @@ drafts and maintains these.
 | [0050](0050-expose-a-read-only-api-and-mcp-server-to-claude-behind-oauth.md) | Expose a read-only API and MCP server to Claude behind OAuth, admin only | Proposed |
 | [0051](0051-connect-chatgpt-through-a-seeded-public-oauth-client.md) | Connect ChatGPT through a seeded public OAuth client | Proposed |
 | [0052](0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md) | Let volunteers register and update their own profile through a separate portal firewall | Accepted |
+| [0053](0053-serve-the-staff-screens-under-admin-and-the-volunteer-portal-at-the-root.md) | Serve the staff screens under `/admin` and the volunteer portal at the root | Accepted |
 
 Missing numbers were merged on 2026-09-13: 0015 into
 [0012](0012-seed-fixtures-from-the-real-whatsapp-roster-archive.md), 0018

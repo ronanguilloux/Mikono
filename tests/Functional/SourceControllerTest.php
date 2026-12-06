@@ -27,7 +27,7 @@ final class SourceControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
 
-        $names = array_column(self::exportedRows($client, '/sources/export.csv'), 0);
+        $names = array_column(self::exportedRows($client, '/admin/sources/export.csv'), 0);
 
         self::assertSame(['Facebook', 'Instagram', 'TikTok', 'Volunteer World', 'Website/Email', 'WhatsApp', 'YouTube'], $names);
     }
@@ -37,14 +37,14 @@ final class SourceControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/sources/new');
+        $crawler = $client->request('GET', '/admin/sources/new');
 
         $client->submit($crawler->selectButton('Save')->form([
             'source_form[name]' => 'LinkedIn',
             'source_form[description]' => 'Posts and job ads',
         ]));
 
-        self::assertResponseRedirects('/sources');
+        self::assertResponseRedirects('/admin/sources');
         self::assertSame('Posts and job ads', static::getContainer()->get(SourceRepository::class)->findOneBy(['name' => 'LinkedIn'])?->getDescription());
     }
 
@@ -53,7 +53,7 @@ final class SourceControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/sources/new');
+        $crawler = $client->request('GET', '/admin/sources/new');
 
         $client->submit($crawler->selectButton('Save')->form(['source_form[name]' => 'TikTok']));
 
@@ -66,10 +66,10 @@ final class SourceControllerTest extends WebTestCase
         $client = static::createClient();
         SourceFactory::createOne(['name' => 'LinkedIn']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/sources');
+        $crawler = $client->request('GET', '/admin/sources');
         $client->submit($crawler->filter('tr:contains("LinkedIn")')->selectButton('Delete')->form());
 
-        self::assertResponseRedirects('/sources');
+        self::assertResponseRedirects('/admin/sources');
         self::assertNull(static::getContainer()->get(SourceRepository::class)->findOneBy(['name' => 'LinkedIn']));
     }
 
@@ -80,7 +80,7 @@ final class SourceControllerTest extends WebTestCase
         VolunteerFactory::createMany(2, ['sources' => [SourceFactory::createOne(['name' => 'LinkedIn'])]]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/sources');
+        $crawler = $client->request('GET', '/admin/sources');
 
         self::assertStringContainsString(
             'Cannot delete LinkedIn — 2 volunteers came through it.',
@@ -99,12 +99,12 @@ final class SourceControllerTest extends WebTestCase
         $client = static::createClient();
         $linkedIn = SourceFactory::createOne(['name' => 'LinkedIn']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/sources');
+        $crawler = $client->request('GET', '/admin/sources');
 
         VolunteerFactory::createOne(['sources' => [$linkedIn]]);
         $client->submit($crawler->filter('tr:contains("LinkedIn")')->selectButton('Delete')->form());
 
-        self::assertResponseRedirects('/sources');
+        self::assertResponseRedirects('/admin/sources');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Cannot delete LinkedIn — 1 volunteer came through it.');
         self::assertNotNull(static::getContainer()->get(SourceRepository::class)->findOneBy(['name' => 'LinkedIn']));

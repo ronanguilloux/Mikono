@@ -572,7 +572,7 @@ class Volunteer implements Authored
 
     /**
      * The profile fields still unrecorded, by property name, in form order;
-     * the volunteer's own overview on /my/profile lists them.
+     * the volunteer's own overview on /profile lists them.
      *
      * @return list<string>
      */

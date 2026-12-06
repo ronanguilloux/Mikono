@@ -39,25 +39,11 @@ security:
             provider: app_user_provider
             user_checker: App\Security\UserChecker
             oauth2: true
-        # The volunteer portal (ADR 0052): public sign-up at /join, a
-        # volunteer's own profile under /my. Its own context, so a staff session
-        # and a volunteer session never see each other.
-        portal:
-            pattern: ^/(join|my)(/|$)
-            lazy: true
-            provider: volunteer_account_provider
-            form_login:
-                login_path: portal_login
-                check_path: portal_login
-                default_target_path: portal_profile
-                enable_csrf: true
-            login_throttling:
-                max_attempts: 5
-                interval: '15 minutes'
-            logout:
-                path: portal_logout
-                target: portal_login
+        # The Volunteer Manager's screens, all under /admin (ADR 0053), plus
+        # /authorize, which stays here so a person signs in through the staff
+        # login form (ADR 0050).
         main:
+            pattern: ^/(admin|authorize)(/|$)
             lazy: true
             provider: app_user_provider
             user_checker: App\Security\UserChecker
@@ -77,6 +63,23 @@ security:
             logout:
                 path: app_logout
                 target: app_login
+        # The volunteer portal (ADR 0052) owns everything else, the site's root
+        # included (ADR 0053). No pattern: the catch-all. Its own context, so a
+        # staff session and a volunteer session never see each other.
+        portal:
+            lazy: true
+            provider: volunteer_account_provider
+            form_login:
+                login_path: portal_login
+                check_path: portal_login
+                default_target_path: portal_profile
+                enable_csrf: true
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
+            logout:
+                path: portal_logout
+                target: portal_login
 
     # Note: Only the *first* matching rule is applied
     access_control:
@@ -84,11 +87,13 @@ security:
         # ROLE_ADMIN is read from the database on every request, so demoting an
         # admin ends their tokens at once, without waiting for expiry.
         - { path: ^/(api|mcp)(/|$), allow_if: "is_granted('ROLE_ADMIN') and is_granted('ROLE_OAUTH2_READ')" }
-        - { path: ^/login, roles: PUBLIC_ACCESS }
-        - { path: ^/join(/|$), roles: PUBLIC_ACCESS }
-        - { path: ^/my/login$, roles: PUBLIC_ACCESS }
-        - { path: ^/my(/|$), roles: ROLE_VOLUNTEER }
-        - { path: ^/, roles: ROLE_USER }
+        # Default-deny on both sides (ADR 0053): a new /admin page is staff
+        # only, a new root page volunteer only, unless listed as public here.
+        - { path: ^/admin/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/(admin|authorize)(/|$), roles: ROLE_USER }
+        # /, /join, /privacy and /login.
+        - { path: ^/(join|privacy|login)?$, roles: PUBLIC_ACCESS }
+        - { path: ^/, roles: ROLE_VOLUNTEER }
 
 when@test:
     security:

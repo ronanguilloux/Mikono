@@ -24,7 +24,7 @@ final class ProjectReportControllerTest extends WebTestCase
         ProjectFactory::createOne(['name' => 'Empty']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/projects');
+        $crawler = $client->request('GET', '/admin/reports/projects');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-kpi-tiles]', 'Needing volunteers');
@@ -39,7 +39,7 @@ final class ProjectReportControllerTest extends WebTestCase
         ProjectFactory::createOne(['name' => 'Empty']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/reports/projects?sort=lastActivity&direction=desc');
+        $crawler = $client->request('GET', '/admin/reports/projects?sort=lastActivity&direction=desc');
 
         self::assertSame(['Busy', 'Empty'], $crawler->filter('tbody tr td:first-child')->each(static fn($cell): string => trim($cell->text())));
     }
@@ -52,6 +52,6 @@ final class ProjectReportControllerTest extends WebTestCase
 
         $client->loginUser(UserFactory::createOne());
 
-        self::assertCount(30, self::exportedRows($client, '/reports/projects/export.csv'));
+        self::assertCount(30, self::exportedRows($client, '/admin/reports/projects/export.csv'));
     }
 }

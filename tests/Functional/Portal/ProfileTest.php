@@ -33,13 +33,13 @@ final class ProfileTest extends WebTestCase
         $client = static::createClient();
         VolunteerAccountFactory::createOne(['email' => 'amani@example.org']);
 
-        $crawler = $client->request('GET', '/my/login');
+        $crawler = $client->request('GET', '/login');
         $client->submit($crawler->selectButton('Log in')->form([
             '_username' => 'amani@example.org',
             '_password' => VolunteerAccountFactory::PLAIN_PASSWORD,
         ]));
 
-        self::assertResponseRedirects('/my/profile');
+        self::assertResponseRedirects('/profile');
         $client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Your profile is');
@@ -47,7 +47,7 @@ final class ProfileTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Questions? Contact Test Manager');
         self::assertSelectorExists('a[href="https://wa.me/254700000000"]');
         // And no staff navigation.
-        self::assertSelectorNotExists('a[href="/volunteers"]');
+        self::assertSelectorNotExists('a[href="/admin/volunteers"]');
     }
 
     #[Test]
@@ -65,7 +65,7 @@ final class ProfileTest extends WebTestCase
             'gender' => 'female',
         ]);
 
-        self::assertResponseRedirects('/my/profile/contact');
+        self::assertResponseRedirects('/profile/contact');
         $volunteer = $this->reload($account)->getVolunteer();
         self::assertSame('Wanjiru', $volunteer->getLastName());
         self::assertEquals(new \DateTimeImmutable('1998-03-27'), $volunteer->getDateOfBirth());
@@ -86,7 +86,7 @@ final class ProfileTest extends WebTestCase
 
         $this->submitStep($client, 'social', ['instagram' => '@amani'], action: 'finish');
 
-        self::assertResponseRedirects('/my/profile');
+        self::assertResponseRedirects('/profile');
     }
 
     #[Test]
@@ -141,7 +141,7 @@ final class ProfileTest extends WebTestCase
         $client = static::createClient();
         $this->signIn($client);
 
-        $client->request('GET', '/my/profile/notes');
+        $client->request('GET', '/profile/notes');
 
         self::assertResponseStatusCodeSame(404);
     }
@@ -159,7 +159,7 @@ final class ProfileTest extends WebTestCase
         self::assertStringNotContainsString('123456', $stored);
         self::assertSame('AB123456', $this->cipher()->decrypt($stored));
 
-        $client->request('GET', '/my/profile/passport');
+        $client->request('GET', '/profile/passport');
         self::assertSelectorTextContains('body', '••••3456');
         self::assertStringNotContainsString('AB123456', (string) $client->getResponse()->getContent());
 
@@ -181,7 +181,7 @@ final class ProfileTest extends WebTestCase
             'pickupAirport' => 'NBO',
         ]);
 
-        self::assertResponseRedirects('/my/profile/background');
+        self::assertResponseRedirects('/profile/background');
         $stays = $this->reload($account)->getVolunteer()->getStays();
         self::assertCount(1, $stays);
         $stay = $stays->first();
@@ -191,7 +191,7 @@ final class ProfileTest extends WebTestCase
         self::assertEquals(new \DateTimeImmutable('2027-02-01'), $stay->getStartDate());
 
         // From now on the page shows it, and the form no longer offers it.
-        $client->request('GET', '/my/profile/stay');
+        $client->request('GET', '/profile/stay');
         self::assertSelectorTextContains('body', 'Waiting for the Volunteer Manager to confirm.');
         self::assertSelectorNotExists('select[name="portal_section_form[stay][branch]"]');
 
@@ -223,13 +223,13 @@ final class ProfileTest extends WebTestCase
         $account = $this->signIn($client);
         $oldHash = $account->getPassword();
 
-        $crawler = $client->request('GET', '/my/password');
+        $crawler = $client->request('GET', '/password');
         $client->submit($crawler->selectButton('Change password')->form([
             'portal_password_form[currentPassword]' => VolunteerAccountFactory::PLAIN_PASSWORD,
             'portal_password_form[newPassword]' => 'another sentence that is long',
         ]));
 
-        self::assertResponseRedirects('/my/profile');
+        self::assertResponseRedirects('/profile');
         self::assertNotSame($oldHash, $this->reload($account)->getPassword());
         // Still signed in with the new hash.
         $client->followRedirect();
@@ -243,7 +243,7 @@ final class ProfileTest extends WebTestCase
         $account = $this->signIn($client);
         $oldHash = $account->getPassword();
 
-        $crawler = $client->request('GET', '/my/password');
+        $crawler = $client->request('GET', '/password');
         $client->submit($crawler->selectButton('Change password')->form([
             'portal_password_form[currentPassword]' => 'not my password at all',
             'portal_password_form[newPassword]' => 'another sentence that is long',
@@ -260,8 +260,8 @@ final class ProfileTest extends WebTestCase
         $client = static::createClient();
         $this->signIn($client);
 
-        $client->request('GET', '/volunteers');
-        self::assertResponseRedirects('/login');
+        $client->request('GET', '/admin/volunteers');
+        self::assertResponseRedirects('/admin/login');
 
         $client->request('GET', '/api/volunteers');
         self::assertResponseStatusCodeSame(401);
@@ -273,9 +273,9 @@ final class ProfileTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $client->request('GET', '/my/profile');
+        $client->request('GET', '/profile');
 
-        self::assertResponseRedirects('/my/login');
+        self::assertResponseRedirects('/login');
     }
 
     #[Test]
@@ -285,7 +285,7 @@ final class ProfileTest extends WebTestCase
         $account = $this->signIn($client);
         StayFactory::createOne(['volunteer' => $account->getVolunteer()]);
 
-        $client->request('GET', '/my/profile');
+        $client->request('GET', '/profile');
 
         self::assertSelectorTextContains('body', 'the Volunteer Manager would like: Nationality');
         self::assertSelectorTextContains('body', 'Confirmed by UCESCO');
@@ -310,10 +310,10 @@ final class ProfileTest extends WebTestCase
      */
     private function submitStep(KernelBrowser $client, string $step, array $fields, string $action = 'continue'): void
     {
-        $crawler = $client->request('GET', '/my/profile/' . $step);
+        $crawler = $client->request('GET', '/profile/' . $step);
         $token = $crawler->filter('input[name="portal_section_form[_token]"]')->attr('value');
 
-        $client->request('POST', '/my/profile/' . $step, [
+        $client->request('POST', '/profile/' . $step, [
             'portal_section_form' => [...$fields, '_token' => $token],
             '_action' => $action,
         ]);

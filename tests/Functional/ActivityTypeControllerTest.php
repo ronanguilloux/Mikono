@@ -25,10 +25,10 @@ final class ActivityTypeControllerTest extends WebTestCase
         ActivityTypeFactory::createOne(['name' => 'Teaching', 'description' => 'Classroom support']);
         $client->loginUser(UserFactory::createOne());
 
-        $sorted = self::exportedRows($client, '/activity-types/export.csv?sort=name&direction=desc');
+        $sorted = self::exportedRows($client, '/admin/activity-types/export.csv?sort=name&direction=desc');
         self::assertSame([['Teaching', 'Classroom support'], ['Arts and crafts', '—']], $sorted);
 
-        $whole = self::exportedRows($client, '/activity-types/export.csv');
+        $whole = self::exportedRows($client, '/admin/activity-types/export.csv');
         self::assertSame(['Arts and crafts', 'Teaching'], array_column($whole, 0));
     }
 
@@ -37,7 +37,7 @@ final class ActivityTypeControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activity-types/new');
+        $crawler = $client->request('GET', '/admin/activity-types/new');
 
         $form = $crawler->selectButton('Save')->form([
             'activity_type_form[name]' => 'Computer lessons',
@@ -45,7 +45,7 @@ final class ActivityTypeControllerTest extends WebTestCase
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/activity-types');
+        self::assertResponseRedirects('/admin/activity-types');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Computer lessons');
     }
@@ -57,10 +57,10 @@ final class ActivityTypeControllerTest extends WebTestCase
         $activityType = ActivityTypeFactory::createOne(['name' => 'Computer lessons']);
         ActivityFactory::createOne(['activityType' => $activityType]);
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/activity-types');
+        $client->request('GET', '/admin/activity-types');
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects('/activity-types');
+        self::assertResponseRedirects('/admin/activity-types');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Cannot delete Computer lessons');
     }
@@ -71,10 +71,10 @@ final class ActivityTypeControllerTest extends WebTestCase
         $client = static::createClient();
         ProgramFactory::createOne(['activityTypes' => [ActivityTypeFactory::createOne(['name' => 'Computer lessons'])]]);
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/activity-types');
+        $client->request('GET', '/admin/activity-types');
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects('/activity-types');
+        self::assertResponseRedirects('/admin/activity-types');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Cannot delete Computer lessons — 1 program offers it.');
     }
@@ -87,10 +87,10 @@ final class ActivityTypeControllerTest extends WebTestCase
 
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/activity-types');
+        $crawler = $client->request('GET', '/admin/activity-types');
         self::assertCount(25, $crawler->filter('table tbody tr'));
 
-        $crawler = $client->request('GET', '/activity-types?page=2');
+        $crawler = $client->request('GET', '/admin/activity-types?page=2');
         self::assertCount(1, $crawler->filter('table tbody tr'));
     }
 
@@ -103,10 +103,10 @@ final class ActivityTypeControllerTest extends WebTestCase
 
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/activity-types?sort=name&direction=desc');
+        $crawler = $client->request('GET', '/admin/activity-types?sort=name&direction=desc');
         self::assertStringContainsString('Zumba', $crawler->filter('table tbody tr')->first()->text());
 
-        $crawler = $client->request('GET', '/activity-types?sort=name&direction=asc');
+        $crawler = $client->request('GET', '/admin/activity-types?sort=name&direction=asc');
         self::assertStringContainsString('Art class', $crawler->filter('table tbody tr')->first()->text());
     }
 
@@ -122,7 +122,7 @@ final class ActivityTypeControllerTest extends WebTestCase
         ActivityTypeFactory::createOne(['name' => 'Art class', 'description' => 'Painting and drawing']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activity-types');
+        $crawler = $client->request('GET', '/admin/activity-types');
 
         self::assertCount(1, $crawler->filter('[data-sort-link="name"]'));
         self::assertCount(0, $crawler->filter('[data-sort-link="description"]'));
@@ -138,7 +138,7 @@ final class ActivityTypeControllerTest extends WebTestCase
         ActivityTypeFactory::createOne(['name' => 'Zumba']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/activity-types?sort=description&direction=desc');
+        $crawler = $client->request('GET', '/admin/activity-types?sort=description&direction=desc');
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Art class', $crawler->filter('table tbody tr')->first()->text());

@@ -34,14 +34,14 @@ final class AchievementControllerTest extends WebTestCase
         $project = ProjectFactory::createOne(['name' => 'Kibera Library']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/stays/{$stay->getId()}/achievements/new");
+        $crawler = $client->request('GET', "/admin/stays/{$stay->getId()}/achievements/new");
         $client->submit($crawler->selectButton('Save')->form([
             'achievement_form[title]' => 'Building a library',
             'achievement_form[achievedOn]' => '2026-09-15',
             'achievement_form[project]' => (string) $project->getId(),
         ]));
 
-        self::assertResponseRedirects("/stays/{$stay->getId()}");
+        self::assertResponseRedirects("/admin/stays/{$stay->getId()}");
         $client->followRedirect();
         self::assertSelectorTextContains('[data-achievements]', 'Building a library');
         self::assertSelectorTextContains('[data-achievements]', '15 Sep 2026 · Kibera Library');
@@ -59,7 +59,7 @@ final class AchievementControllerTest extends WebTestCase
         $project = ProjectFactory::createOne();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/stays/{$stay->getId()}/achievements/new");
+        $crawler = $client->request('GET', "/admin/stays/{$stay->getId()}/achievements/new");
         $client->submit($crawler->selectButton('Save')->form([
             'achievement_form[title]' => 'Building a library',
             'achievement_form[achievedOn]' => '2026-10-01',
@@ -79,7 +79,7 @@ final class AchievementControllerTest extends WebTestCase
         $project = ProjectFactory::createOne(['branch' => BranchFactory::find(['name' => 'Mombasa'])]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/stays/{$stay->getId()}/achievements/new");
+        $crawler = $client->request('GET', "/admin/stays/{$stay->getId()}/achievements/new");
         $client->submit($crawler->selectButton('Save')->form([
             'achievement_form[title]' => 'Building a library',
             'achievement_form[achievedOn]' => new \DateTimeImmutable('today')->format('Y-m-d'),
@@ -98,7 +98,7 @@ final class AchievementControllerTest extends WebTestCase
         $project = ProjectFactory::createOne();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/stays/{$stay->getId()}/achievements/new");
+        $crawler = $client->request('GET', "/admin/stays/{$stay->getId()}/achievements/new");
         $client->submit($crawler->selectButton('Save')->form([
             'achievement_form[achievedOn]' => new \DateTimeImmutable('today')->format('Y-m-d'),
             'achievement_form[project]' => (string) $project->getId(),
@@ -117,7 +117,7 @@ final class AchievementControllerTest extends WebTestCase
         $children = IndicatorFactory::createOne(['name' => 'Children reached']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/stays/{$stay->getId()}/achievements/new");
+        $crawler = $client->request('GET', "/admin/stays/{$stay->getId()}/achievements/new");
         $client->submit($crawler->selectButton('Save')->form([
             'achievement_form[title]' => 'Reading club',
             'achievement_form[achievedOn]' => new \DateTimeImmutable('today')->format('Y-m-d'),
@@ -126,7 +126,7 @@ final class AchievementControllerTest extends WebTestCase
             'achievement_form[indicator]' => (string) $children->getId(),
         ]));
 
-        self::assertResponseRedirects("/stays/{$stay->getId()}");
+        self::assertResponseRedirects("/admin/stays/{$stay->getId()}");
         $client->followRedirect();
         self::assertSelectorTextContains('[data-achievements]', 'Kibera Library · 1,200 Children reached');
     }
@@ -151,7 +151,7 @@ final class AchievementControllerTest extends WebTestCase
         $children = IndicatorFactory::createOne();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/stays/{$stay->getId()}/achievements/new");
+        $crawler = $client->request('GET', "/admin/stays/{$stay->getId()}/achievements/new");
         $client->submit($crawler->selectButton('Save')->form([
             'achievement_form[title]' => 'Reading club',
             'achievement_form[achievedOn]' => new \DateTimeImmutable('today')->format('Y-m-d'),
@@ -172,10 +172,10 @@ final class AchievementControllerTest extends WebTestCase
         $achievement = AchievementFactory::createOne(['title' => 'Building a library']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/achievements/{$achievement->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/achievements/{$achievement->getId()}/edit");
         $client->submit($crawler->selectButton('Save')->form(['achievement_form[title]' => 'Opening a library']));
 
-        self::assertResponseRedirects("/stays/{$achievement->getStay()?->getId()}");
+        self::assertResponseRedirects("/admin/stays/{$achievement->getStay()?->getId()}");
         $client->followRedirect();
         self::assertSelectorTextContains('[data-achievements]', 'Opening a library');
     }
@@ -187,7 +187,7 @@ final class AchievementControllerTest extends WebTestCase
         $achievement = AchievementFactory::createOne();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$achievement->getStay()?->getVolunteer()?->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$achievement->getStay()?->getVolunteer()?->getId()}");
         $client->submit($crawler->filter('[data-achievements]')->selectButton('Delete')->form());
 
         $client->followRedirect();
@@ -202,7 +202,7 @@ final class AchievementControllerTest extends WebTestCase
         $achievement = AchievementFactory::createOne();
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('POST', "/achievements/{$achievement->getId()}/delete", ['_token' => 'forged']);
+        $client->request('POST', "/admin/achievements/{$achievement->getId()}/delete", ['_token' => 'forged']);
 
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Invalid security token');
@@ -217,7 +217,7 @@ final class AchievementControllerTest extends WebTestCase
         $volunteer = $achievement->getStay()?->getVolunteer();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$volunteer?->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer?->getId()}");
         $client->submit($crawler->filter('[data-stays]')->selectButton('Delete')->form());
 
         StayFactory::assert()->count(0);
@@ -236,7 +236,7 @@ final class AchievementControllerTest extends WebTestCase
         AchievementFactory::createOne(['stay' => $stay, 'title' => 'Newer', 'achievedOn' => new \DateTimeImmutable('2026-06-01')]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/volunteers/{$stay->getVolunteer()?->getId()}");
+        $crawler = $client->request('GET', "/admin/volunteers/{$stay->getVolunteer()?->getId()}");
 
         self::assertStringContainsString('Newer', $crawler->filter('[data-achievements] li')->first()->text());
     }
@@ -255,15 +255,15 @@ final class AchievementControllerTest extends WebTestCase
         ]);
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('GET', '/reports/achievements');
+        $client->request('GET', '/admin/reports/achievements');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'A volunteer appears here only once an achievement has been added to one of their stays.');
         self::assertSelectorTextContains('table tbody', 'Building a library');
-        self::assertSelectorExists("table tbody a[href=\"/stays/{$achievement->getStay()?->getId()}\"]");
+        self::assertSelectorExists("table tbody a[href=\"/admin/stays/{$achievement->getStay()?->getId()}\"]");
 
         self::assertSame(
             [[$today->format('j M Y'), 'Building a library', 'Nadia Otieno', 'Kibera Library', 'Nairobi (HQ)', '—', '—']],
-            self::exportedRows($client, '/reports/achievements/export.csv'),
+            self::exportedRows($client, '/admin/reports/achievements/export.csv'),
         );
     }
 
@@ -281,7 +281,7 @@ final class AchievementControllerTest extends WebTestCase
         ]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/reports/achievements');
+        $crawler = $client->request('GET', '/admin/reports/achievements');
 
         self::assertResponseIsSuccessful();
         $chart = $crawler->filter('[data-impact] figure');
@@ -305,26 +305,26 @@ final class AchievementControllerTest extends WebTestCase
         // The form: a "⚙ Manage" link on the Project and Indicator label
         // lines, in a new tab so the typed form survives, beside the <label>
         // rather than inside it.
-        foreach (["/stays/{$stayId}/achievements/new", "/achievements/{$achievement->getId()}/edit"] as $path) {
+        foreach (["/admin/stays/{$stayId}/achievements/new", "/admin/achievements/{$achievement->getId()}/edit"] as $path) {
             $crawler = $client->request('GET', $path);
 
             self::assertResponseIsSuccessful();
-            foreach (['/projects' => 'achievement_form_project', '/indicators' => 'achievement_form_indicator'] as $href => $fieldId) {
+            foreach (['/admin/projects' => 'achievement_form_project', '/admin/indicators' => 'achievement_form_indicator'] as $href => $fieldId) {
                 $link = $crawler->filter(\sprintf('[data-controller~="manage-link"][data-manage-link-field-value="%s"] a[data-manage-link][href="%s"]', $fieldId, $href));
                 self::assertCount(1, $link, "{$path} {$href}");
                 self::assertSame('_blank', $link->attr('target'));
                 self::assertSame('noopener', $link->attr('rel'));
             }
-            self::assertSelectorTextContains('a[data-manage-link][href="/indicators"] .sr-only', 'indicators (opens in a new tab)');
+            self::assertSelectorTextContains('a[data-manage-link][href="/admin/indicators"] .sr-only', 'indicators (opens in a new tab)');
             self::assertCount(0, $crawler->filter('label a[data-manage-link]'), $path);
             self::assertCount(2, $crawler->filter('a[data-manage-link]'), $path);
         }
 
-        $crawler = $client->request('GET', '/reports/achievements');
+        $crawler = $client->request('GET', '/admin/reports/achievements');
         self::assertResponseIsSuccessful();
         // The same ManageLink as on the forms (gear, grey, "Manage"), but in
         // the same tab: a report has nothing typed to lose.
-        $link = $crawler->filter('a[data-indicators-link][href="/indicators"]');
+        $link = $crawler->filter('a[data-indicators-link][href="/admin/indicators"]');
         self::assertCount(1, $link);
         self::assertCount(1, $link->filter('svg[aria-hidden="true"]'));
         self::assertStringContainsString('text-slate-500', (string) $link->attr('class'));
@@ -341,7 +341,7 @@ final class AchievementControllerTest extends WebTestCase
         AchievementFactory::createOne();
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('GET', '/reports/achievements');
+        $client->request('GET', '/admin/reports/achievements');
 
         self::assertSelectorNotExists('[data-impact] figure');
         self::assertSelectorTextContains('[data-impact]', 'Nothing counted in the last 12 months.');
@@ -354,7 +354,7 @@ final class AchievementControllerTest extends WebTestCase
         AchievementFactory::createMany(2, ['stay' => StayFactory::createOne()]);
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('GET', '/reports/achievements');
+        $client->request('GET', '/admin/reports/achievements');
 
         self::assertSelectorTextContains('[data-achievement-totals]', '2 achievements by 1 volunteer.');
     }
@@ -365,7 +365,7 @@ final class AchievementControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('GET', '/reports/achievements');
+        $client->request('GET', '/admin/reports/achievements');
 
         self::assertSelectorTextContains('[data-achievement-explainer] summary', 'How to add an achievement');
         self::assertSelectorTextContains('[data-achievement-explainer]', 'click + Achievement on the stay it happened in');
@@ -387,14 +387,14 @@ final class AchievementControllerTest extends WebTestCase
         ]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/reports/achievements');
+        $crawler = $client->request('GET', '/admin/reports/achievements');
 
         $list = $crawler->filter('[data-stays-without]');
         self::assertStringContainsString('Waiting', $list->text());
         self::assertStringNotContainsString('Recorded', $list->text());
         self::assertStringNotContainsString('Gone', $list->text());
         self::assertCount(1, $list->filter('li'));
-        self::assertCount(1, $list->filter("a[href=\"/stays/{$waiting->getId()}/achievements/new\"]"));
+        self::assertCount(1, $list->filter("a[href=\"/admin/stays/{$waiting->getId()}/achievements/new\"]"));
     }
 
     #[Test]
@@ -404,7 +404,7 @@ final class AchievementControllerTest extends WebTestCase
         AchievementFactory::createOne();
         $client->loginUser(UserFactory::createOne());
 
-        $client->request('GET', '/reports/achievements');
+        $client->request('GET', '/admin/reports/achievements');
 
         self::assertSelectorTextContains('[data-stays-without]', 'Every volunteer here now has at least one achievement in their stay.');
     }

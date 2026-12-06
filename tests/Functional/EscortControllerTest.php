@@ -24,10 +24,10 @@ final class EscortControllerTest extends WebTestCase
         EscortFactory::createOne(['name' => 'Zawadi']);
         $client->loginUser(UserFactory::createOne());
 
-        $sorted = self::exportedRows($client, '/escorts/export.csv?sort=name&direction=desc&page=2&perPage=25');
+        $sorted = self::exportedRows($client, '/admin/escorts/export.csv?sort=name&direction=desc&page=2&perPage=25');
         self::assertSame([['Zawadi', 'Active'], ['Aisha', 'Active']], $sorted);
 
-        $whole = self::exportedRows($client, '/escorts/export.csv');
+        $whole = self::exportedRows($client, '/admin/escorts/export.csv');
         self::assertSame([['Aisha', 'Active'], ['Zawadi', 'Active']], $whole);
 
         self::assertResponseHeaderSame('Content-Type', 'text/csv; charset=UTF-8');
@@ -49,7 +49,7 @@ final class EscortControllerTest extends WebTestCase
         EscortFactory::createOne(['name' => '=HYPERLINK("http://example.org")']);
         $client->loginUser(UserFactory::createOne());
 
-        self::assertSame("'=HYPERLINK(\"http://example.org\")", self::exportedRows($client, '/escorts/export.csv')[0][0]);
+        self::assertSame("'=HYPERLINK(\"http://example.org\")", self::exportedRows($client, '/admin/escorts/export.csv')[0][0]);
     }
 
     #[Test]
@@ -57,14 +57,14 @@ final class EscortControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/escorts?sort=name&direction=desc&page=2&perPage=50');
+        $crawler = $client->request('GET', '/admin/escorts?sort=name&direction=desc&page=2&perPage=50');
 
         $hrefs = $crawler->filter('[data-export-menu] a')->each(static fn($a): string => (string) $a->attr('href'));
         self::assertSame([
-            '/escorts/export?sort=name&direction=desc',
-            '/escorts/export.xlsx?sort=name&direction=desc',
-            '/escorts/export',
-            '/escorts/export.xlsx',
+            '/admin/escorts/export?sort=name&direction=desc',
+            '/admin/escorts/export.xlsx?sort=name&direction=desc',
+            '/admin/escorts/export',
+            '/admin/escorts/export.xlsx',
         ], $hrefs);
     }
 
@@ -74,7 +74,7 @@ final class EscortControllerTest extends WebTestCase
         $client = static::createClient();
         EscortFactory::createOne(['name' => 'Mr Maeba']);
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/escorts');
+        $client->request('GET', '/admin/escorts');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Mr Maeba');
@@ -85,14 +85,14 @@ final class EscortControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/escorts/new');
+        $crawler = $client->request('GET', '/admin/escorts/new');
 
         $form = $crawler->selectButton('Save')->form([
             'escort_form[name]' => 'Mr Maeba',
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/escorts');
+        self::assertResponseRedirects('/admin/escorts');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Mr Maeba');
     }
@@ -103,14 +103,14 @@ final class EscortControllerTest extends WebTestCase
         $client = static::createClient();
         $escort = EscortFactory::createOne(['name' => 'Mr Maeba']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', "/escorts/{$escort->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/escorts/{$escort->getId()}/edit");
 
         $form = $crawler->selectButton('Save')->form([
             'escort_form[name]' => 'Mr Maeba Jr',
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/escorts');
+        self::assertResponseRedirects('/admin/escorts');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Mr Maeba Jr');
     }
@@ -121,10 +121,10 @@ final class EscortControllerTest extends WebTestCase
         $client = static::createClient();
         EscortFactory::createOne(['name' => 'Mr Maeba']);
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/escorts');
+        $client->request('GET', '/admin/escorts');
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects('/escorts');
+        self::assertResponseRedirects('/admin/escorts');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'No escorts yet');
     }
@@ -136,10 +136,10 @@ final class EscortControllerTest extends WebTestCase
         $escort = EscortFactory::createOne(['name' => 'Mr Maeba']);
         ActivityFactory::createOne(['escorts' => [$escort]]);
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/escorts');
+        $client->request('GET', '/admin/escorts');
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects('/escorts');
+        self::assertResponseRedirects('/admin/escorts');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Cannot delete Mr Maeba');
     }
@@ -152,10 +152,10 @@ final class EscortControllerTest extends WebTestCase
 
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/escorts');
+        $crawler = $client->request('GET', '/admin/escorts');
         self::assertCount(25, $crawler->filter('table tbody tr'));
 
-        $crawler = $client->request('GET', '/escorts?page=2');
+        $crawler = $client->request('GET', '/admin/escorts?page=2');
         self::assertCount(1, $crawler->filter('table tbody tr'));
     }
 
@@ -168,10 +168,10 @@ final class EscortControllerTest extends WebTestCase
 
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/escorts?sort=name&direction=desc');
+        $crawler = $client->request('GET', '/admin/escorts?sort=name&direction=desc');
         self::assertStringContainsString('Mrs Zuma', $crawler->filter('table tbody tr')->first()->text());
 
-        $crawler = $client->request('GET', '/escorts?sort=name&direction=asc');
+        $crawler = $client->request('GET', '/admin/escorts?sort=name&direction=asc');
         self::assertStringContainsString('Mr Achieng', $crawler->filter('table tbody tr')->first()->text());
     }
 
@@ -183,7 +183,7 @@ final class EscortControllerTest extends WebTestCase
         EscortFactory::createOne(['name' => 'Mrs Zuma']);
 
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/escorts?sort=e.name&direction=desc');
+        $crawler = $client->request('GET', '/admin/escorts?sort=e.name&direction=desc');
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Mr Achieng', $crawler->filter('table tbody tr')->first()->text());

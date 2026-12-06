@@ -1,6 +1,6 @@
 # 21. Answer usage questions from the Caddy access log, read in an in-app `/usage` screen
 
-Date: 2026-12-05
+Date: 2026-12-06
 
 ## Status
 
@@ -18,12 +18,14 @@ Four facts decide it:
 - **Half the answer is already collected.** Caddy logs every request, and
   **FrankenPHP is Caddy**: the same process serves HTTP and runs PHP, so the
   access log is a local file the app can open — no sidecar, no shipper.
-- **Every page is behind a login**, so every event is a named staff
-  member's behaviour, and URLs like `/volunteers/12/edit` carry record
-  identifiers. The exceptions are the volunteer portal's `/join`,
-  `/join/privacy` and `/my/login`
-  ([ADR 0052](0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md)):
-  portal pages, logged out or in, show up in `/usage` like any route.
+- **Every page is behind a login**, so every event is a named person's
+  behaviour, and URLs like `/admin/volunteers/12/edit` carry record
+  identifiers. The public exceptions are the volunteer portal's `/`,
+  `/join`, `/privacy` and `/login`
+  ([ADR 0052](0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md))
+  and the staff login at `/admin/login`
+  ([ADR 0053](0053-serve-the-staff-screens-under-admin-and-the-volunteer-portal-at-the-root.md)).
+  Portal pages, logged out or in, show up in `/usage` like any route.
   Production is to be hosted in Kenya under
   [ADR 0035](0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md),
   so the server is not a transfer. Sending the data to a US provider would
@@ -54,7 +56,8 @@ and restores replace. `log_data` is not backed up.
 
 **2. `src/Usage/AccessLogReader.php` streams and aggregates per route.**
 `fgets` + `json_decode`, never `file_get_contents`. `UsageController`
-renders `/usage` under `ROLE_ADMIN`, reusing `DataTable`, `ListPaginator`
+renders `/usage` (at `/admin/usage`, like every staff screen) under
+`ROLE_ADMIN`, reusing `DataTable`, `ListPaginator`
 and the `SORT_MAP` pattern
 ([ADR 0011](0011-resolve-list-sorting-in-listpaginator-rather-than-knp-sortable.md));
 the aggregate is cached 60 seconds. Load-bearing details:
@@ -71,12 +74,20 @@ the aggregate is cached 60 seconds. Load-bearing details:
   cache key, or one filter serves the previous one's result.
 
 - **Each URI is labelled with its matched route pattern**
-  (`/volunteers/{id}/edit`). That collapses noise, strips record
+  (`/admin/volunteers/{id}/edit`). That collapses noise, strips record
   identifiers so nothing identifying reaches the screen, and *is* the asset
-  filter — `/assets/*`, `/brand/*` and `favicon` match no route.
+  filter — `/assets/*`, `/brand/*` and `favicon` match no route. A URI
+  that matches no route is never shown raw, only counted among the
+  unlisted requests, for the same reason: its path may carry an id.
+- **Lines logged before the staff screens moved under `/admin`** are
+  matched against today's routes. An old staff path such as
+  `/volunteers/12/edit` matches nothing and falls into the unlisted count,
+  and the old staff `/` and `/login` are counted on the portal's `/` and
+  `/login` rows. The log rolls over within its window, so this fades
+  without any rewriting.
 - **A link may tag its way in with `?via=<source>`**, appended to the label
-  (`/activities/new · via matches_skills`), so one entry point gets its own
-  row. Only a scalar matching `/^[a-z_]{1,40}$/` counts: lowercase and
+  (`/admin/activities/new · via matches_skills`), so one entry point gets
+  its own row. Only a scalar matching `/^[a-z_]{1,40}$/` counts: lowercase and
   underscores, so a tag can never carry a record identifier. A malformed tag
   is ignored and the request counts in the plain row
   ([ADR 0023](0023-degrade-malformed-query-input-to-a-default.md)). A form

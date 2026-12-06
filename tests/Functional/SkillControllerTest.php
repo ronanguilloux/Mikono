@@ -28,7 +28,7 @@ final class SkillControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
 
-        $names = array_column(self::exportedRows($client, '/skills/export.csv'), 0);
+        $names = array_column(self::exportedRows($client, '/admin/skills/export.csv'), 0);
 
         self::assertCount(31, $names);
         self::assertContains('First aid', $names);
@@ -40,14 +40,14 @@ final class SkillControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/skills/new');
+        $crawler = $client->request('GET', '/admin/skills/new');
 
         $client->submit($crawler->selectButton('Save')->form([
             'skill_form[name]' => 'Plumbing',
             'skill_form[description]' => 'Pipes and taps',
         ]));
 
-        self::assertResponseRedirects('/skills');
+        self::assertResponseRedirects('/admin/skills');
         self::assertSame('Pipes and taps', static::getContainer()->get(SkillRepository::class)->findOneBy(['name' => 'Plumbing'])?->getDescription());
     }
 
@@ -56,7 +56,7 @@ final class SkillControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/skills/new');
+        $crawler = $client->request('GET', '/admin/skills/new');
 
         $client->submit($crawler->selectButton('Save')->form(['skill_form[name]' => 'First aid']));
 
@@ -69,10 +69,10 @@ final class SkillControllerTest extends WebTestCase
         $client = static::createClient();
         SkillFactory::createOne(['name' => 'Plumbing']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/skills?perPage=100');
+        $crawler = $client->request('GET', '/admin/skills?perPage=100');
         $client->submit($crawler->filter('tr:contains("Plumbing")')->selectButton('Delete')->form());
 
-        self::assertResponseRedirects('/skills');
+        self::assertResponseRedirects('/admin/skills');
         self::assertNull(static::getContainer()->get(SkillRepository::class)->findOneBy(['name' => 'Plumbing']));
     }
 
@@ -83,10 +83,10 @@ final class SkillControllerTest extends WebTestCase
         VolunteerFactory::createOne(['skills' => [SkillFactory::createOne(['name' => 'Plumbing'])]]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/skills?perPage=100');
+        $crawler = $client->request('GET', '/admin/skills?perPage=100');
         $client->submit($crawler->filter('tr:contains("Plumbing")')->selectButton('Delete')->form());
 
-        self::assertResponseRedirects('/skills');
+        self::assertResponseRedirects('/admin/skills');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Cannot delete Plumbing — 1 volunteer holds it.');
     }
@@ -98,10 +98,10 @@ final class SkillControllerTest extends WebTestCase
         ProgramFactory::createOne(['skills' => [SkillFactory::createOne(['name' => 'Plumbing'])]]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/skills?perPage=100');
+        $crawler = $client->request('GET', '/admin/skills?perPage=100');
         $client->submit($crawler->filter('tr:contains("Plumbing")')->selectButton('Delete')->form());
 
-        self::assertResponseRedirects('/skills');
+        self::assertResponseRedirects('/admin/skills');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Cannot delete Plumbing — 1 program needs it.');
     }

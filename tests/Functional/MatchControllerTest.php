@@ -41,10 +41,10 @@ final class MatchControllerTest extends WebTestCase
         VolunteerFactory::createOne(['firstName' => 'No', 'lastName' => 'Match', 'skills' => [$cooking]]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/matches');
+        $crawler = $client->request('GET', '/admin/matches');
 
         self::assertResponseIsSuccessful();
-        self::assertNotCount(0, $crawler->filter('header a[href="/matches"]'), 'The nav names the screen.');
+        self::assertNotCount(0, $crawler->filter('header a[href="/admin/matches"]'), 'The nav names the screen.');
         self::assertCount(1, $crawler->filter('[data-match-explainer]'));
         $rows = self::rowsOf($crawler, (int) $program->getId());
         self::assertSame(
@@ -56,7 +56,7 @@ final class MatchControllerTest extends WebTestCase
         // cell, and the basis column says why the row is there.
         self::assertSame(
             array_map(static fn(array $row): array => [...array_slice($row, 0, 6), '', 'Skills'], $rows),
-            array_map(static fn(array $row): array => [$row[3], $row[4], $row[5], $row[6], $row[8], $row[9], $row[10], $row[7]], self::exportedRows($client, '/matches/export.csv')),
+            array_map(static fn(array $row): array => [$row[3], $row[4], $row[5], $row[6], $row[8], $row[9], $row[10], $row[7]], self::exportedRows($client, '/admin/matches/export.csv')),
         );
     }
 
@@ -71,17 +71,17 @@ final class MatchControllerTest extends WebTestCase
         $past = ActivityFactory::createOne(['volunteer' => $volunteer, 'activityType' => $football, 'date' => new \DateTimeImmutable('today')->modify('-3 months')]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/matches');
+        $crawler = $client->request('GET', '/admin/matches');
 
         $section = $crawler->filter(sprintf('[data-program-matches="%d"]', $program->getId()));
         $row = self::rowsOf($crawler, (int) $program->getId())[0];
         self::assertSame('0 of 1 By experience', $row[3]);
         self::assertSame('Plumbing Not on profile', $row[5]);
         self::assertStringStartsWith('Football session ×1 · last ', $row[6]);
-        self::assertCount(1, $section->filter(sprintf('a[href="/volunteers/%d/edit"]', $volunteer->getId())));
+        self::assertCount(1, $section->filter(sprintf('a[href="/admin/volunteers/%d/edit"]', $volunteer->getId())));
         self::assertStringContainsString('Nobody available for: Plumbing', $section->filter('[data-uncovered]')->text());
         self::assertSame('By experience', self::rowsOf($crawler, (int) $past->getProgram()?->getId())[0][3], 'No skills to count: the badge alone, no dash.');
-        $listed = $crawler->filter(sprintf('[data-no-skills] a[href="/programs/%d/edit#skills"]', $past->getProgram()?->getId()))->closest('li');
+        $listed = $crawler->filter(sprintf('[data-no-skills] a[href="/admin/programs/%d/edit#skills"]', $past->getProgram()?->getId()))->closest('li');
         self::assertStringContainsString('also shown above', (string) $listed?->text(), 'Skill-less, but with a block above.');
     }
 
@@ -103,9 +103,9 @@ final class MatchControllerTest extends WebTestCase
         ])->many(1)]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/matches');
+        $crawler = $client->request('GET', '/admin/matches');
 
-        $assign = static fn(int $volunteerId, \DateTimeImmutable $date): string => sprintf('/activities/new?program=%d&volunteer=%d&date=%s&via=matches_skills', $program->getId(), $volunteerId, $date->format('Y-m-d'));
+        $assign = static fn(int $volunteerId, \DateTimeImmutable $date): string => sprintf('/admin/activities/new?program=%d&volunteer=%d&date=%s&via=matches_skills', $program->getId(), $volunteerId, $date->format('Y-m-d'));
         self::assertSame(
             [$assign((int) $here->getId(), $today), $assign((int) $arriving->getId(), $today->modify('+10 days'))],
             $crawler->filter(sprintf('[data-program-matches="%d"] a', $program->getId()))->reduce(static fn(Crawler $link): bool => 'Assign' === trim($link->text()))->extract(['href']),
@@ -129,7 +129,7 @@ final class MatchControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => $volunteer, 'date' => $today->modify('-1 day')]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/matches');
+        $crawler = $client->request('GET', '/admin/matches');
 
         self::assertSame(
             $today->format('j M') . ', ' . $today->modify('+1 day')->format('j M'),
@@ -137,7 +137,7 @@ final class MatchControllerTest extends WebTestCase
             'From today on: yesterday is history, not a booking.',
         );
         self::assertSame(
-            [sprintf('/activities/new?program=%d&volunteer=%d&date=%s&via=matches_skills', $program->getId(), $volunteer->getId(), $today->modify('+2 days')->format('Y-m-d'))],
+            [sprintf('/admin/activities/new?program=%d&volunteer=%d&date=%s&via=matches_skills', $program->getId(), $volunteer->getId(), $today->modify('+2 days')->format('Y-m-d'))],
             $crawler->filter(sprintf('[data-program-matches="%d"] a', $program->getId()))->reduce(static fn(Crawler $link): bool => 'Assign' === trim($link->text()))->extract(['href']),
         );
     }
@@ -159,7 +159,7 @@ final class MatchControllerTest extends WebTestCase
         }
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/matches');
+        $crawler = $client->request('GET', '/admin/matches');
 
         $tags = $crawler->filter(sprintf('[data-program-matches="%d"] a', $program->getId()))
             ->reduce(static fn(Crawler $link): bool => 'Assign' === trim($link->text()))
@@ -179,9 +179,9 @@ final class MatchControllerTest extends WebTestCase
 
         $sections = static fn(Crawler $crawler): array => $crawler->filter('[data-program-matches]')->each(static fn(Crawler $section): int => (int) $section->attr('data-program-matches'));
 
-        self::assertSame([$mombasa->getId()], $sections($client->request('GET', '/matches?branch=' . $mombasaBranch->getId())));
-        self::assertSame([$nairobi->getId()], $sections($client->request('GET', '/matches?program=' . $nairobi->getId())));
-        self::assertCount(2, $sections($client->request('GET', '/matches?branch[]=1&program=abc&who=past')));
+        self::assertSame([$mombasa->getId()], $sections($client->request('GET', '/admin/matches?branch=' . $mombasaBranch->getId())));
+        self::assertSame([$nairobi->getId()], $sections($client->request('GET', '/admin/matches?program=' . $nairobi->getId())));
+        self::assertCount(2, $sections($client->request('GET', '/admin/matches?branch[]=1&program=abc&who=past')));
         self::assertResponseIsSuccessful();
     }
 
@@ -193,14 +193,14 @@ final class MatchControllerTest extends WebTestCase
         VolunteerFactory::createOne(['skills' => [SkillFactory::findOrCreate(['name' => 'Plumbing'])]]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/matches');
+        $crawler = $client->request('GET', '/admin/matches');
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-program-matches]'));
-        $item = $crawler->filter(sprintf('[data-no-skills] a[href="/programs/%d/edit#skills"]', $program->getId()))->closest('li');
+        $item = $crawler->filter(sprintf('[data-no-skills] a[href="/admin/programs/%d/edit#skills"]', $program->getId()))->closest('li');
         self::assertStringNotContainsString('also shown above', (string) $item?->text());
         self::assertStringContainsString('Every volunteer with a current or upcoming stay has at least one skill', $crawler->filter('[data-volunteers-no-skills]')->text(), 'Shown even when empty.');
-        self::assertSame([], self::exportedRows($client, '/matches/export.csv'));
+        self::assertSame([], self::exportedRows($client, '/admin/matches/export.csv'));
     }
 
     #[Test]
@@ -215,7 +215,7 @@ final class MatchControllerTest extends WebTestCase
         ProgramFactory::createOne(['name' => 'Write', 'project' => $alpha]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/matches');
+        $crawler = $client->request('GET', '/admin/matches');
 
         self::assertStringContainsString('(4)', $crawler->filter('#no-skills-heading')->text());
         self::assertSame(
@@ -250,19 +250,19 @@ final class MatchControllerTest extends WebTestCase
         VolunteerFactory::createOne(['skills' => [$painting]]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/matches');
+        $crawler = $client->request('GET', '/admin/matches');
 
         self::assertCount(1, $crawler->filter('[data-more-matches-explainer]'));
         $links = static fn(Crawler $crawler, string $list): array => $crawler->filter($list . ' a')->extract(['href']);
-        self::assertSame([sprintf('/programs/%d/edit#skills', $none->getId())], $links($crawler, '[data-no-skills]'));
-        self::assertSame([sprintf('/programs/%d/edit#skills', $one->getId())], $links($crawler, '[data-one-skill]'));
-        $skillsRow = $client->request('GET', sprintf('/programs/%d/edit', $none->getId()))->filter('#skills');
+        self::assertSame([sprintf('/admin/programs/%d/edit#skills', $none->getId())], $links($crawler, '[data-no-skills]'));
+        self::assertSame([sprintf('/admin/programs/%d/edit#skills', $one->getId())], $links($crawler, '[data-one-skill]'));
+        $skillsRow = $client->request('GET', sprintf('/admin/programs/%d/edit', $none->getId()))->filter('#skills');
         self::assertStringContainsString('Recommended Skills', $skillsRow->filter('label')->first()->text(), 'The anchor lands on the row, label included.');
         self::assertStringContainsString('Plumbing', $skillsRow->text(), 'The checkboxes to tick are in it.');
-        $crawler = $client->request('GET', '/matches');
+        $crawler = $client->request('GET', '/admin/matches');
         self::assertStringContainsString('Plumbing', $crawler->filter('[data-one-skill] li')->text());
         self::assertSame(
-            [sprintf('/volunteers/%d/edit', $blank->getId()), sprintf('/volunteers/%d/edit', $arriving->getId())],
+            [sprintf('/admin/volunteers/%d/edit', $blank->getId()), sprintf('/admin/volunteers/%d/edit', $arriving->getId())],
             $links($crawler, '[data-volunteers-no-skills]'),
             'Current and future stays alike; neither the inactive one nor the one with a skill.',
         );
@@ -275,7 +275,7 @@ final class MatchControllerTest extends WebTestCase
         self::assertStringContainsString('arrives ' . $date('+10 days'), $crawler->filter('[data-volunteers-no-skills] li')->last()->text());
         self::assertSame(['Present now (1)', 'Upcoming (1)'], $crawler->filter('[data-volunteers-no-skills-group]')->each(static fn(Crawler $h): string => $h->text()), 'Here now if a stay covers today, else upcoming.');
 
-        $upcoming = $client->request('GET', '/matches?who=upcoming');
+        $upcoming = $client->request('GET', '/admin/matches?who=upcoming');
         self::assertSame(
             sprintf('Ann Blank · Mombasa, arrives %s', $date('+20 days')),
             $upcoming->filter('[data-volunteers-no-skills] li')->first()->text(),
@@ -309,7 +309,7 @@ final class MatchControllerTest extends WebTestCase
         ActivityFactory::createOne(['volunteer' => VolunteerFactory::createOne(), 'program' => $program, 'date' => $today->modify('-1 day')]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/matches');
+        $crawler = $client->request('GET', '/admin/matches');
 
         self::assertSame(
             'Needs 3 · 1 booked from today · 2 to find',

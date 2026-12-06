@@ -13,7 +13,7 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\NotCompromisedPassword;
 
 /**
- * A signed-in volunteer changes their password on /my/profile: the current
+ * A signed-in volunteer changes their password at /password: the current
  * one, then the new one under the same rules as /join (ADR 0052).
  *
  * @extends AbstractType<array{currentPassword: string, newPassword: string}>

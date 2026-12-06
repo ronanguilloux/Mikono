@@ -34,7 +34,7 @@ final class UserControllerTest extends WebTestCase
         $entityManager->persist(new ApiAccess('other@example.org', '/api/stays/1', true, 'claude'));
         $entityManager->flush();
 
-        $crawler = $client->request('GET', "/users/{$reader->getId()}");
+        $crawler = $client->request('GET', "/admin/users/{$reader->getId()}");
 
         self::assertSelectorTextContains('[data-mcp-reads]', '2 reads in the last 90 days');
         $text = $crawler->filter('[data-mcp-reads] tbody')->text();
@@ -42,7 +42,7 @@ final class UserControllerTest extends WebTestCase
         self::assertStringContainsString('reports/metrics', $text);
         self::assertStringNotContainsString('skills', $text);
         self::assertStringNotContainsString('stays/1', $text);
-        self::assertSelectorExists('[data-mcp-reads] a[href="/volunteers/7"]');
+        self::assertSelectorExists('[data-mcp-reads] a[href="/admin/volunteers/7"]');
     }
 
     #[Test]
@@ -50,7 +50,7 @@ final class UserControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $client->request('GET', '/users/export.csv');
+        $client->request('GET', '/admin/users/export.csv');
 
         self::assertResponseStatusCodeSame(403);
     }
@@ -63,10 +63,10 @@ final class UserControllerTest extends WebTestCase
         $admin = UserFactory::new()->admin()->create(['email' => 'aisha@example.org', 'fullName' => 'Zawadi Zuma']);
         $client->loginUser($admin);
 
-        $sorted = self::exportedRows($client, '/users/export.csv?sort=email&direction=asc');
+        $sorted = self::exportedRows($client, '/admin/users/export.csv?sort=email&direction=asc');
         self::assertSame(['aisha@example.org', 'zawadi@example.org'], array_column($sorted, 1));
 
-        $whole = self::exportedRows($client, '/users/export.csv');
+        $whole = self::exportedRows($client, '/admin/users/export.csv');
         self::assertSame(['Aisha Achieng', 'Zawadi Zuma'], array_column($whole, 0));
         self::assertSame(['Volunteer Manager', 'Admin'], array_column($whole, 2));
     }
@@ -77,7 +77,7 @@ final class UserControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER']]));
 
-        $client->request('GET', '/users');
+        $client->request('GET', '/admin/users');
 
         self::assertResponseStatusCodeSame(403);
     }
@@ -88,7 +88,7 @@ final class UserControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $client->request('GET', '/users');
+        $client->request('GET', '/admin/users');
 
         self::assertResponseIsSuccessful();
     }
@@ -99,7 +99,7 @@ final class UserControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $crawler = $client->request('GET', '/users/new');
+        $crawler = $client->request('GET', '/admin/users/new');
         $form = $crawler->selectButton('Save')->form([
             'user_form[fullName]' => 'Grace Wanjiru',
             'user_form[email]' => 'grace@example.org',
@@ -108,20 +108,20 @@ final class UserControllerTest extends WebTestCase
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/users');
+        self::assertResponseRedirects('/admin/users');
 
         // Prove it's genuinely hashed and usable, not stored raw: log out
         // the admin and log in as the new account through the real form.
-        $client->request('GET', '/logout');
+        $client->request('GET', '/admin/logout');
 
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/admin/login');
         $form = $crawler->selectButton('Sign in')->form([
             '_username' => 'grace@example.org',
             '_password' => 'a-real-password-123',
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/admin');
     }
 
     #[Test]
@@ -131,7 +131,7 @@ final class UserControllerTest extends WebTestCase
         $target = UserFactory::createOne();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $crawler = $client->request('GET', "/users/{$target->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/users/{$target->getId()}/edit");
 
         $toggle = $crawler->filter('[data-controller="password-toggle"]');
         self::assertCount(1, $toggle);
@@ -147,7 +147,7 @@ final class UserControllerTest extends WebTestCase
         $target = UserFactory::createOne(['email' => 'grace@example.org']);
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $crawler = $client->request('GET', "/users/{$target->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/users/{$target->getId()}/edit");
         $form = $crawler->selectButton('Save')->form([
             'user_form[fullName]' => $target->getFullName(),
             'user_form[email]' => 'grace@example.org',
@@ -156,16 +156,16 @@ final class UserControllerTest extends WebTestCase
         $form['user_form[isActive]']->untick();
         $client->submit($form);
 
-        $client->request('GET', '/logout');
+        $client->request('GET', '/admin/logout');
 
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/admin/login');
         $form = $crawler->selectButton('Sign in')->form([
             '_username' => 'grace@example.org',
             '_password' => 'password-1234',
         ]);
         $client->submit($form);
 
-        self::assertResponseRedirects('/login');
+        self::assertResponseRedirects('/admin/login');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'deactivated');
     }
@@ -177,10 +177,10 @@ final class UserControllerTest extends WebTestCase
         $admin = UserFactory::new()->admin()->create();
         $client->loginUser($admin);
 
-        $client->request('GET', '/users');
+        $client->request('GET', '/admin/users');
         $client->submitForm('Delete');
 
-        self::assertResponseRedirects('/users');
+        self::assertResponseRedirects('/admin/users');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'cannot delete your own account');
     }
@@ -196,10 +196,10 @@ final class UserControllerTest extends WebTestCase
 
         $client->loginUser($admin);
 
-        $crawler = $client->request('GET', '/users');
+        $crawler = $client->request('GET', '/admin/users');
         self::assertCount(25, $crawler->filter('table tbody tr'));
 
-        $crawler = $client->request('GET', '/users?page=2');
+        $crawler = $client->request('GET', '/admin/users?page=2');
         self::assertCount(2, $crawler->filter('table tbody tr'));
     }
 
@@ -212,10 +212,10 @@ final class UserControllerTest extends WebTestCase
 
         $client->loginUser($admin);
 
-        $crawler = $client->request('GET', '/users?sort=email&direction=desc');
+        $crawler = $client->request('GET', '/admin/users?sort=email&direction=desc');
         self::assertStringContainsString('zawadi@example.org', $crawler->filter('table tbody tr')->first()->text());
 
-        $crawler = $client->request('GET', '/users?sort=email&direction=asc');
+        $crawler = $client->request('GET', '/admin/users?sort=email&direction=asc');
         self::assertStringContainsString('aisha@example.org', $crawler->filter('table tbody tr')->first()->text());
     }
 
@@ -229,7 +229,7 @@ final class UserControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $crawler = $client->request('GET', '/users');
+        $crawler = $client->request('GET', '/admin/users');
 
         self::assertCount(1, $crawler->filter('[data-sort-link="name"]'));
         self::assertCount(0, $crawler->filter('[data-sort-link="role"]'));
@@ -244,7 +244,7 @@ final class UserControllerTest extends WebTestCase
         $admin = UserFactory::new()->admin()->create(['email' => 'zawadi@example.org', 'fullName' => 'Zawadi Zuma']);
 
         $client->loginUser($admin);
-        $crawler = $client->request('GET', '/users?sort=role&direction=desc');
+        $crawler = $client->request('GET', '/admin/users?sort=role&direction=desc');
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Aisha Achieng', $crawler->filter('table tbody tr')->first()->text());
@@ -275,12 +275,12 @@ final class UserControllerTest extends WebTestCase
         $entityManager->flush();
 
         $client->loginUser($vm);
-        $crawler = $client->request('GET', '/volunteers/new');
+        $crawler = $client->request('GET', '/admin/volunteers/new');
         $client->submit($crawler->selectButton('Save')->form([
             'volunteer_form[firstName]' => 'Grace',
             'volunteer_form[lastName]' => 'Wanjiru',
         ]));
-        $crawler = $client->request('GET', "/volunteers/{$edited->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/volunteers/{$edited->getId()}/edit");
         $client->submit($crawler->selectButton('Save')->form([
             'volunteer_form[firstName]' => 'Aisha',
             'volunteer_form[lastName]' => 'Njoroge',
@@ -288,7 +288,7 @@ final class UserControllerTest extends WebTestCase
         ]));
 
         $client->loginUser(UserFactory::new()->admin()->create());
-        $crawler = $client->request('GET', "/users/{$vm->getId()}");
+        $crawler = $client->request('GET', "/admin/users/{$vm->getId()}");
 
         self::assertResponseIsSuccessful();
         $rows = $crawler->filter('[data-user-timeline] tbody tr')->each(static fn($row): string => $row->text());
@@ -311,17 +311,17 @@ final class UserControllerTest extends WebTestCase
         $client = static::createClient();
         $author = UserFactory::createOne(['fullName' => 'Leaving Manager']);
         $client->loginUser($author);
-        $crawler = $client->request('GET', '/volunteers/new');
+        $crawler = $client->request('GET', '/admin/volunteers/new');
         $client->submit($crawler->selectButton('Save')->form([
             'volunteer_form[firstName]' => 'Grace',
             'volunteer_form[lastName]' => 'Wanjiru',
         ]));
 
         $client->loginUser(UserFactory::new()->admin()->create());
-        $crawler = $client->request('GET', '/users');
-        $client->submit($crawler->filter("form[action=\"/users/{$author->getId()}/delete\"]")->form());
+        $crawler = $client->request('GET', '/admin/users');
+        $client->submit($crawler->filter("form[action=\"/admin/users/{$author->getId()}/delete\"]")->form());
 
-        self::assertResponseRedirects('/users');
+        self::assertResponseRedirects('/admin/users');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Leaving Manager was deleted.');
         $authors = static::getContainer()->get(EntityManagerInterface::class)

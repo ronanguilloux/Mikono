@@ -24,7 +24,7 @@ final class IndicatorControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
 
-        self::assertSame([], self::exportedRows($client, '/indicators/export.csv'));
+        self::assertSame([], self::exportedRows($client, '/admin/indicators/export.csv'));
     }
 
     #[Test]
@@ -32,14 +32,14 @@ final class IndicatorControllerTest extends WebTestCase
     {
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/indicators/new');
+        $crawler = $client->request('GET', '/admin/indicators/new');
 
         $client->submit($crawler->selectButton('Save')->form([
             'indicator_form[name]' => 'Children reached',
             'indicator_form[description]' => 'Distinct children in a session',
         ]));
 
-        self::assertResponseRedirects('/indicators');
+        self::assertResponseRedirects('/admin/indicators');
         self::assertSame('Distinct children in a session', static::getContainer()->get(IndicatorRepository::class)->findOneBy(['name' => 'Children reached'])?->getDescription());
     }
 
@@ -49,7 +49,7 @@ final class IndicatorControllerTest extends WebTestCase
         $client = static::createClient();
         IndicatorFactory::createOne(['name' => 'Children reached']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/indicators/new');
+        $crawler = $client->request('GET', '/admin/indicators/new');
 
         $client->submit($crawler->selectButton('Save')->form(['indicator_form[name]' => 'Children reached']));
 
@@ -62,10 +62,10 @@ final class IndicatorControllerTest extends WebTestCase
         $client = static::createClient();
         IndicatorFactory::createOne(['name' => 'Meals served']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/indicators');
+        $crawler = $client->request('GET', '/admin/indicators');
         $client->submit($crawler->filter('tr:contains("Meals served")')->selectButton('Delete')->form());
 
-        self::assertResponseRedirects('/indicators');
+        self::assertResponseRedirects('/admin/indicators');
         self::assertNull(static::getContainer()->get(IndicatorRepository::class)->findOneBy(['name' => 'Meals served']));
     }
 
@@ -76,7 +76,7 @@ final class IndicatorControllerTest extends WebTestCase
         AchievementFactory::createMany(2, ['indicator' => IndicatorFactory::createOne(['name' => 'Meals served']), 'quantity' => 40]);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/indicators');
+        $crawler = $client->request('GET', '/admin/indicators');
 
         self::assertStringContainsString(
             'Cannot delete Meals served — 2 achievements count it.',
@@ -94,12 +94,12 @@ final class IndicatorControllerTest extends WebTestCase
         $client = static::createClient();
         $meals = IndicatorFactory::createOne(['name' => 'Meals served']);
         $client->loginUser(UserFactory::createOne());
-        $crawler = $client->request('GET', '/indicators');
+        $crawler = $client->request('GET', '/admin/indicators');
 
         AchievementFactory::createOne(['indicator' => $meals, 'quantity' => 40]);
         $client->submit($crawler->filter('tr:contains("Meals served")')->selectButton('Delete')->form());
 
-        self::assertResponseRedirects('/indicators');
+        self::assertResponseRedirects('/admin/indicators');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Cannot delete Meals served — 1 achievement counts it.');
         self::assertNotNull(static::getContainer()->get(IndicatorRepository::class)->findOneBy(['name' => 'Meals served']));
@@ -112,12 +112,12 @@ final class IndicatorControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/indicators');
+        $crawler = $client->request('GET', '/admin/indicators');
 
         self::assertSelectorTextSame('main h1', 'Indicators');
-        self::assertCount(1, $crawler->filter('main a[href="/indicators/new"]'));
-        self::assertGreaterThan(0, $crawler->filter('main a[href^="/indicators/export"]')->count());
-        self::assertCount(0, $crawler->filter('main a[href^="/sources"]'));
+        self::assertCount(1, $crawler->filter('main a[href="/admin/indicators/new"]'));
+        self::assertGreaterThan(0, $crawler->filter('main a[href^="/admin/indicators/export"]')->count());
+        self::assertCount(0, $crawler->filter('main a[href^="/admin/sources"]'));
     }
 
     #[Test]
@@ -126,10 +126,10 @@ final class IndicatorControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', '/indicators/new');
+        $crawler = $client->request('GET', '/admin/indicators/new');
 
         self::assertSelectorTextSame('main h1', 'Add indicator');
-        self::assertSame('/indicators', $crawler->filter('main')->selectLink('Cancel')->attr('href'));
+        self::assertSame('/admin/indicators', $crawler->filter('main')->selectLink('Cancel')->attr('href'));
     }
 
     #[Test]
@@ -139,9 +139,9 @@ final class IndicatorControllerTest extends WebTestCase
         $indicator = IndicatorFactory::createOne(['name' => 'Meals served']);
         $client->loginUser(UserFactory::createOne());
 
-        $crawler = $client->request('GET', "/indicators/{$indicator->getId()}/edit");
+        $crawler = $client->request('GET', "/admin/indicators/{$indicator->getId()}/edit");
 
         self::assertSelectorTextSame('main h1', 'Edit Meals served');
-        self::assertSame('/indicators', $crawler->filter('main')->selectLink('Cancel')->attr('href'));
+        self::assertSame('/admin/indicators', $crawler->filter('main')->selectLink('Cancel')->attr('href'));
     }
 }

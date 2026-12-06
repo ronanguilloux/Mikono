@@ -1,6 +1,6 @@
 # 0052. Let volunteers register and update their own profile through a separate portal firewall
 
-Date: 2026-12-05
+Date: 2026-12-06
 
 ## Status
 
@@ -52,18 +52,24 @@ The forces:
 ## Decision
 
 **Volunteers sign up at `/join` and edit their own profile at
-`/my/profile`, logging in at `/my/login` with an email and password held
-on a separate `VolunteerAccount`, behind a `portal` firewall whose
+`/profile`, logging in at `/login` with an email and password held on a
+separate `VolunteerAccount`, behind a `portal` firewall whose
 `ROLE_VOLUNTEER` reaches nothing on the staff side.**
 
 ### 1. Routes
 
+The portal owns the site's root; the staff screens are under `/admin`
+([ADR 0053](0053-serve-the-staff-screens-under-admin-and-the-volunteer-portal-at-the-root.md)).
+
+- `/`: redirects a signed-in volunteer to `/profile`, anyone else to
+  `/join`.
 - `/join`: the sign-up page (first name, email, password, privacy
-  acknowledgement). `/join/privacy`: the full privacy notice, public.
-- `/my/login` and `/my/logout`.
-- `/my/profile`: the overview, with a completeness meter, each section's
+  acknowledgement). `/privacy`: the full privacy notice, public.
+- `/login` and `/logout`.
+- `/profile`: the overview, with a completeness meter, each section's
   state, the stay read-only and a change-password block.
-  `/my/profile/{step}`: one section page.
+  `/profile/{step}`: one section page. `/password`: the change-password
+  form.
 - Route names start with `portal_`, never `volunteer_`, which is the
   staff area's prefix.
 - The volunteer is always taken from the security token, never from the
@@ -108,18 +114,22 @@ list, beside `user.password`.
 
 ### 3. A separate `portal` firewall
 
-`config/packages/security.yaml` has a `portal` firewall, declared before
-`main`:
+`config/packages/security.yaml` has a `portal` firewall, declared last:
 
-- `pattern: ^/(join|my)(/|$)`, with its own provider (`VolunteerAccount`
-  by `email`), its own `form_login` and `logout`, and login throttling at
-  5 attempts per 15 minutes, as on `main`;
+- **no pattern**, so it is the catch-all for every path the `dev`,
+  `oauth_public`, `api` and `main` firewalls don't claim, the site's root
+  included (ADR 0053);
+- its own provider (`VolunteerAccount` by `email`), its own `form_login`
+  and `logout`, and login throttling at 5 attempts per 15 minutes, as on
+  `main`;
 - its own security context, so a staff session and a volunteer session
-  never see each other: a volunteer sent to `/volunteers` meets the staff
-  login, and staff sent to `/my/profile` meet the portal login.
+  never see each other: a volunteer sent to `/admin/volunteers` meets the
+  staff login, and staff sent to `/profile` meet the portal login.
 
-`access_control` makes `/join` (the privacy page included) and
-`/my/login` public, and requires `ROLE_VOLUNTEER` on the rest of `/my`.
+`access_control` makes `/`, `/join`, `/privacy` and `/login` public and
+requires `ROLE_VOLUNTEER` on every other path outside `/admin` and the
+API and OAuth endpoints, so a portal page added later is volunteer-only
+unless listed as public (ADR 0053).
 
 **`ROLE_VOLUNTEER` never sits under `ROLE_USER` in `role_hierarchy`**:
 no entry ever gives a volunteer `ROLE_USER`, directly or through another
@@ -187,7 +197,7 @@ window of about 5 per hour), inert in tests like the login throttle.
 ### 7. Privacy notice and sensitive-data consent
 
 - **A layered notice** sits at the top of `/join`, linking to the full
-  notice at `/join/privacy`, which covers s.29(a) to (h). Its
+  notice at `/privacy`, which covers s.29(a) to (h). Its
   acknowledgement is required and is stored as
   `Volunteer::$privacyNoticeAcknowledgedAt`.
 - **One s.49(1) consent** covers gender and emergency contacts, the two
@@ -226,14 +236,19 @@ window of about 5 per hour), inert in tests like the login throttle.
   holds staff sign-ins only. Recording portal sign-ins belongs to the
   reset-and-email card.
 
-### 10. Production gate and contact details
+### 10. Open in production, and contact details
 
-- **`VOLUNTEER_PORTAL_ENABLED`** is `0` in the committed `.env`, so every
-  portal route answers 404 in production, and `1` in dev and test. It
-  stays `0` in production until UCESCO agrees the privacy texts and the
-  reset-and-email card is done: without reset, a volunteer who forgets
-  their password is locked out of their own record.
-- **The VM's contact box** shows on every `/my/*` page to logged-in
+- **The portal is open in production**, with no flag or gate in front of
+  it (ADR 0053). Two consequences hold until their cards are done:
+  - the privacy notice volunteers see is the draft of §7, until UCESCO
+    agrees the text (DPA s.29,
+    [`volunteer-privacy-notice-and-consent`](../project/backlog/volunteer-privacy-notice-and-consent.md));
+  - a forgotten password has no self-service fix, and imported legacy
+    volunteers are refused at sign-up because their email is already
+    known (§6), until
+    [`volunteer-password-reset-and-email`](../project/backlog/volunteer-password-reset-and-email.md)
+    is done.
+- **The VM's contact box** shows on every portal page to logged-in
   volunteers only, never logged out. It reads `PORTAL_CONTACT_NAME`,
   `PORTAL_CONTACT_WHATSAPP` and `PORTAL_CONTACT_EMAIL` from the
   environment: placeholders in the committed `.env`, real values in the
@@ -274,13 +289,15 @@ gave the sensitive-data consent. The volunteer index tags accounts with an
   - Volunteer writes carry no `updatedBy`, so the staff "last edited by"
     line can't name them; `profileUpdatedAt` is the only trace.
   - Portal sign-ins are not in `login_attempt`, so a credential-stuffing
-    run against `/my/login` shows only in the access log.
-  - The portal can't go live in production until the privacy texts are
-    agreed and outgoing email exists.
+    run against `/login` shows only in the access log.
+  - The portal is live while its privacy notice is a draft and before
+    outgoing email exists, so a volunteer who forgets their password has
+    to contact UCESCO.
   - Imported legacy volunteers can't claim their record yet: their email
     is refused at sign-up until reset exists.
-- **Reversibility:** moderate. Turning the flag off hides the portal at
-  once with no data change. Removing it means dropping `volunteer_account`,
+- **Reversibility:** moderate. There is no switch: hiding the portal
+  takes a deploy that denies its paths, with no data change. Removing it
+  means dropping `volunteer_account`,
   the two consent dates and `Stay::$confirmedAt`, the firewall and the
   portal pages. Data volunteers entered stays on their records, and
   consent dates already given remain proof UCESCO needs to keep.

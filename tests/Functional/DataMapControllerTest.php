@@ -18,7 +18,7 @@ final class DataMapControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER']]));
 
-        $client->request('GET', '/datamap');
+        $client->request('GET', '/admin/datamap');
 
         self::assertResponseStatusCodeSame(403);
     }
@@ -29,10 +29,10 @@ final class DataMapControllerTest extends WebTestCase
         $client = static::createClient();
         $client->loginUser(UserFactory::new()->admin()->create());
 
-        $client->request('GET', '/datamap');
+        $client->request('GET', '/admin/datamap');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main h1', 'What the application keeps');
-        self::assertSelectorExists('a[href="/datamap"]');
+        self::assertSelectorExists('a[href="/admin/datamap"]');
     }
 }

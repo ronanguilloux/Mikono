@@ -73,7 +73,7 @@ final class RouteSmokeTest extends WebTestCase
 
             // No screen of its own: config/routes.yaml sends it home.
             if ('reports_redirect' === $name) {
-                self::assertResponseRedirects('/', 301);
+                self::assertResponseRedirects('/admin', 301);
 
                 continue;
             }
@@ -105,7 +105,7 @@ final class RouteSmokeTest extends WebTestCase
             }
 
             self::assertResponseRedirects(
-                '/login',
+                '/admin/login',
                 message: \sprintf('Route "%s" (%s) is reachable without logging in.', $name, $url),
             );
         }
@@ -190,10 +190,38 @@ final class RouteSmokeTest extends WebTestCase
     }
 
     /**
+     * Every staff screen lives under /admin, and the root belongs to the
+     * volunteer portal (ADR 0053). A staff controller left outside
+     * src/Controller/Admin/ would land at the root, under the volunteers'
+     * firewall: this is where that shows.
+     */
+    #[Test]
+    public function everyStaffRouteLivesUnderAdmin(): void
+    {
+        $client = static::createClient();
+        $router = $client->getContainer()->get('router');
+        self::assertInstanceOf(RouterInterface::class, $router);
+
+        foreach ($router->getRouteCollection() as $name => $route) {
+            $path = $route->getPath();
+            // The portal, the API, MCP and OAuth stay at the root on purpose,
+            // and so do the framework's and UX's own routes.
+            if (str_starts_with($name, 'portal_') || str_starts_with($name, '_') || str_starts_with($name, 'ux_')
+                || str_starts_with($name, 'api_') || str_starts_with($name, 'oauth')
+                || 1 === preg_match('#^/(api|mcp|\.well-known|authorize|token|device-code)(/|$)#', $path)) {
+                continue;
+            }
+
+            self::assertStringStartsWith('/admin', $path, \sprintf('Route "%s" (%s) is a staff screen outside /admin: move its controller to src/Controller/Admin/.', $name, $path));
+        }
+    }
+
+    /**
      * The portal's routes answer the same to anyone outside its own firewall,
-     * staff or anonymous: sign-up, privacy notice and login are public, and
-     * everything else asks a volunteer to log in (ADR 0052). True when $name
-     * is one of them, and its response was asserted.
+     * staff or anonymous: the front door sends to the sign-up, sign-up,
+     * privacy notice and login are public, and everything else asks a
+     * volunteer to log in (ADR 0052, ADR 0053). True when $name is one of
+     * them, and its response was asserted.
      */
     private static function assertPortalRoute(string $name, string $url): bool
     {
@@ -201,10 +229,12 @@ final class RouteSmokeTest extends WebTestCase
             return false;
         }
 
-        if (\in_array($name, ['portal_join', 'portal_privacy', 'portal_login'], true)) {
+        if ('portal_home' === $name) {
+            self::assertResponseRedirects('/join', message: 'The front door sends anyone not signed in as a volunteer to the sign-up.');
+        } elseif (\in_array($name, ['portal_join', 'portal_privacy', 'portal_login'], true)) {
             self::assertResponseIsSuccessful(\sprintf('Portal route "%s" (%s) must stay public.', $name, $url));
         } else {
-            self::assertResponseRedirects('/my/login', message: \sprintf('Portal route "%s" (%s) is reachable without a volunteer login.', $name, $url));
+            self::assertResponseRedirects('/login', message: \sprintf('Portal route "%s" (%s) is reachable without a volunteer login.', $name, $url));
         }
 
         return true;

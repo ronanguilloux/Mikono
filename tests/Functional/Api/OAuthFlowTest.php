@@ -205,7 +205,7 @@ final class OAuthFlowTest extends WebTestCase
 
         $client->request('GET', '/authorize', self::authorizeQuery());
 
-        self::assertResponseRedirects('/login');
+        self::assertResponseRedirects('/admin/login');
         self::assertStringNotContainsString('iss=', (string) $client->getResponse()->headers->get('Location'));
     }
 
@@ -293,7 +293,7 @@ final class OAuthFlowTest extends WebTestCase
         $client->loginUser(UserFactory::new()->admin()->create());
         // A first request boots a fresh kernel, leaving only the session cookie:
         // loginUser() also puts its token straight into the token storage.
-        $client->request('GET', '/');
+        $client->request('GET', '/admin');
         self::assertResponseIsSuccessful();
 
         $client->request('GET', '/api/skills');
