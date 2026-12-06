@@ -17,6 +17,7 @@ use App\Factory\SkillFactory;
 use App\Factory\SourceFactory;
 use App\Factory\UserFactory;
 use App\Factory\VolunteerFactory;
+use App\Portal\PortalStep;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -55,6 +56,19 @@ final class RouteSmokeTest extends WebTestCase
                 continue;
             }
 
+            // The volunteer portal is its own firewall (ADR 0052): a staff
+            // session means nothing there, so its pages ask for a volunteer
+            // login. That redirect is the security layer's answer to an
+            // exception, which catchExceptions(false) would let escape.
+            if (str_starts_with($name, 'portal_')) {
+                $client->catchExceptions(true);
+                $client->request('GET', $url);
+                $client->catchExceptions(false);
+                self::assertPortalRoute($name, $url);
+
+                continue;
+            }
+
             $client->request('GET', $url);
 
             // No screen of its own: config/routes.yaml sends it home.
@@ -83,6 +97,10 @@ final class RouteSmokeTest extends WebTestCase
             if ('app_login' === $name) {
                 self::assertResponseIsSuccessful('The login page must stay public.');
 
+                continue;
+            }
+
+            if (self::assertPortalRoute($name, $url)) {
                 continue;
             }
 
@@ -144,12 +162,12 @@ final class RouteSmokeTest extends WebTestCase
             }
 
             // Framework and UX internals (_profiler, _wdt, ux_live_component)
-            // are not this app's screens, and app_logout would end the session
-            // halfway through the loop.
+            // are not this app's screens, and app_logout (like portal_logout)
+            // would end a session halfway through the loop.
             // /api and /mcp answer a token, not a session, and the OAuth routes
             // answer no one: tests/Functional/Api/ walks those.
             if (str_starts_with($name, '_') || str_starts_with($name, 'ux_') || 'app_logout' === $name
-                || str_starts_with($name, 'api_') || str_starts_with($name, 'oauth')) {
+                || 'portal_logout' === $name || str_starts_with($name, 'api_') || str_starts_with($name, 'oauth')) {
                 continue;
             }
 
@@ -159,12 +177,37 @@ final class RouteSmokeTest extends WebTestCase
                 $parameters['id'] = $ids[self::idPrefixFor($name)];
             }
 
+            if (str_contains($route->getPath(), '{step}')) {
+                $parameters['step'] = PortalStep::About->value;
+            }
+
             $urls[$name] = $router->generate($name, $parameters);
         }
 
         self::assertNotEmpty($urls, 'The router returned no walkable GET routes.');
 
         return $urls;
+    }
+
+    /**
+     * The portal's routes answer the same to anyone outside its own firewall,
+     * staff or anonymous: sign-up, privacy notice and login are public, and
+     * everything else asks a volunteer to log in (ADR 0052). True when $name
+     * is one of them, and its response was asserted.
+     */
+    private static function assertPortalRoute(string $name, string $url): bool
+    {
+        if (!str_starts_with($name, 'portal_')) {
+            return false;
+        }
+
+        if (\in_array($name, ['portal_join', 'portal_privacy', 'portal_login'], true)) {
+            self::assertResponseIsSuccessful(\sprintf('Portal route "%s" (%s) must stay public.', $name, $url));
+        } else {
+            self::assertResponseRedirects('/my/login', message: \sprintf('Portal route "%s" (%s) is reachable without a volunteer login.', $name, $url));
+        }
+
+        return true;
     }
 
     private static function idPrefixFor(string $routeName): string

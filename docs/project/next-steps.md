@@ -1,6 +1,6 @@
 # Next steps
 
-**Last updated:** 2026-10-31
+**Last updated:** 2026-12-05
 
 An **index**, not a list of items. Every open item is a card in
 [`backlog/`](backlog/); this file holds only links to them, ordered, in
@@ -29,8 +29,9 @@ hostname is the one that isn't ours to solve.
 4. [A production hostname that resolves](backlog/production-hostname-dns.md) — **B**
 5. [UCESCO's data-protection paperwork under the Kenya DPA](backlog/dpa-governance-for-ucesco.md) — **B**
 6. [A privacy notice and a consent record for volunteers](backlog/volunteer-privacy-notice-and-consent.md) — **G**
-7. [File UCESCO's authority and Anthropic's terms for the Claude connection](backlog/claude-connection-paperwork.md) — **B**
-8. [File UCESCO's authority and OpenAI's terms for the ChatGPT connection](backlog/chatgpt-connection-paperwork.md) — **B**
+7. [Volunteers reset a forgotten password by email, and claim an imported record](backlog/volunteer-password-reset-and-email.md) — **D**
+8. [File UCESCO's authority and Anthropic's terms for the Claude connection](backlog/claude-connection-paperwork.md) — **B**
+9. [File UCESCO's authority and OpenAI's terms for the ChatGPT connection](backlog/chatgpt-connection-paperwork.md) — **B**
 
 ## Next
 

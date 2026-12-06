@@ -1,6 +1,6 @@
 # 0026. Attach volunteers to branches through dated stays and derive their status from them
 
-Date: 2026-10-03
+Date: 2026-12-05
 
 ## Status
 
@@ -128,6 +128,23 @@ Branch of attachment and days on site:
   calendar days the volunteer's stays cover up to today. It has no column
   either.
 
+Who creates stays:
+
+- **UCESCO creates stays, except a volunteer's first**, which the
+  volunteer may declare themselves through the portal, branch and dates,
+  while they have no stay at all
+  ([ADR 0052](0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md)).
+  It meets the stay's own constraints (a branch, a first and a last day,
+  in order); having no other stay and no activity yet, it can't overlap or
+  strand anything. It counts everywhere at once, in status, pickers,
+  matches and capacity.
+- **A self-declared stay is read-only to the volunteer** from the moment
+  it exists. Every later stay, and every change to the first, is the VM's.
+- **`Stay::$confirmedAt` is null on a self-declared stay**, which staff and
+  the volunteer see as Self-declared. Any staff save of a stay, new or
+  edit, sets it. Stays created before the portal were backfilled with
+  their `createdAt`, so they read as confirmed.
+
 Managing stays:
 
 - Stays live on the volunteer page, in a Stays panel on
@@ -182,6 +199,9 @@ Data:
 - **Negative / trade-offs:** the rule lives twice, in `getStatus()` and in
   the `statusRank` DQL. A change to one that misses the other makes the
   Status column sort and filter differently from the cells it shows.
+- **Negative / trade-offs:** a self-declared first stay counts before the
+  VM has checked it. Until she saves it, a wrong branch or wrong dates
+  show in the status, the pickers and the matches.
 - **Negative / trade-offs:** stay edits and deletions are constrained by
   the activities logged in them. Moving a stay's dates can mean moving
   activities first.

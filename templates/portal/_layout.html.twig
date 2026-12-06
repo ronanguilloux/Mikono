@@ -1,0 +1,32 @@
+{#
+    Every portal page (ADR 0052). The staff nav never shows here: base.html.twig
+    draws it on ROLE_USER only, and a volunteer has ROLE_VOLUNTEER alone.
+    Narrow, one column, phone first.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{% block portal_title %}Volunteer with UCESCO{% endblock %} — UCESCO Africa{% endblock %}
+
+{% block portal_header %}
+    <header class="bg-brand-900 text-white">
+        <div class="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
+            <a href="{{ is_granted('ROLE_VOLUNTEER') ? path('portal_profile') : path('portal_join') }}" class="flex items-center gap-2 font-semibold">
+                <img src="/brand/ucesco-mark-white.svg" alt="" class="h-8 w-8" aria-hidden="true">
+                Volunteer with UCESCO
+            </a>
+            {% if is_granted('ROLE_VOLUNTEER') %}
+                <a href="{{ path('portal_logout') }}" class="text-sm hover:text-brand-300 hover:underline">Log out</a>
+            {% endif %}
+        </div>
+    </header>
+{% endblock %}
+
+{% block body %}
+    <div class="mx-auto max-w-2xl">
+        {% block portal_body %}{% endblock %}
+
+        {% if is_granted('ROLE_VOLUNTEER') %}
+            {{ include('portal/_contact.html.twig') }}
+        {% endif %}
+    </div>
+{% endblock %}

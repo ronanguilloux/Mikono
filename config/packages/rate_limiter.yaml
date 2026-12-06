@@ -1,0 +1,10 @@
+framework:
+    rate_limiter:
+        # /join is public and refuses known emails, so it also tells a visitor
+        # which addresses UCESCO holds; this caps how fast anyone can ask
+        # (ADR 0052). Keyed by client IP. Inert in tests: cache.rate_limiter is
+        # an array pool under when@test (config/packages/cache.yaml).
+        portal_join:
+            policy: sliding_window
+            limit: 5
+            interval: '1 hour'

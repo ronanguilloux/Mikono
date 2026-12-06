@@ -1,6 +1,6 @@
 # 0039. Export the whole database as an admin-only zip of per-table CSVs
 
-Date: 2026-10-31
+Date: 2026-12-05
 
 ## Status
 
@@ -43,7 +43,9 @@ a copy people can open in a spreadsheet.
   - every `oauth2_*` table, by prefix: tokens, in however many tables the
     bundle keeps them
     ([ADR 0050](0050-expose-a-read-only-api-and-mcp-server-to-claude-behind-oauth.md));
-  - `user.password`: password hashes;
+  - `user.password` and `volunteer_account.password`: password hashes,
+    staff and volunteer
+    ([ADR 0052](0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md));
   - `volunteer.passport_number_ciphertext`: useless without the runtime
     key, which never travels with a copy
     ([ADR 0033](0033-encrypt-passport-numbers-at-rest-with-a-runtime-sodium-key.md)).

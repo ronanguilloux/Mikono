@@ -1,0 +1,42 @@
+{#
+    The portal's date of birth as three labelled boxes, day, month, year, in
+    that order whatever the locale's pattern (GOV.UK's date input): a native
+    date picker opens on today, a long scroll back on a phone.
+
+    It `use`s the app theme, not form_div_layout: this theme takes precedence
+    over the global one, so it must carry the app's blocks too.
+#}
+{% use 'form/tailwind_theme.html.twig' %}
+
+{% block date_widget %}
+    {% if widget == 'text' %}
+        <div {{ block('widget_container_attributes') }} class="flex gap-3">
+            {% for part in [{field: form.day, label: 'Day', size: 'w-16'}, {field: form.month, label: 'Month', size: 'w-16'}, {field: form.year, label: 'Year', size: 'w-24'}] %}
+                <div>
+                    <label for="{{ part.field.vars.id }}" class="mb-1 block text-xs text-slate-600">{{ part.label }}</label>
+                    {{ form_widget(part.field, {attr: {class: part.size, inputmode: 'numeric', autocomplete: 'bday-' ~ (part.label == 'Day' ? 'day' : (part.label == 'Month' ? 'month' : 'year'))}}) }}
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{#
+    A checkbox with its help text underneath: the sensitive-data consent says
+    what unticking it does (DPA s.32(2)), and the app theme's checkbox row
+    draws no help.
+#}
+{% block checkbox_row %}
+    <div class="mb-4">
+        <div class="flex items-start gap-2">
+            {{ form_widget(form, {attr: {class: 'mt-0.5'}}) }}
+            {{ form_label(form, null, {label_attr: {class: 'text-sm font-medium text-slate-700'}}) }}
+        </div>
+        {{ form_errors(form) }}
+        {% if help is not empty %}
+            <p class="mt-1 pl-6 text-xs text-slate-500">{{ help }}</p>
+        {% endif %}
+    </div>
+{% endblock %}

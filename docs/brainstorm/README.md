@@ -52,3 +52,4 @@ agent that drafts these.
 | [16](16-whatsapp-roster-import.md) | Import the WhatsApp roster posts as activities | |
 | [17](17-read-only-api-and-mcp-server.md) | Read-only API and MCP server for asking Claude about UCESCO's data | [0050](../adr/0050-expose-a-read-only-api-and-mcp-server-to-claude-behind-oauth.md) |
 | [18](18-impact-indicator-shortlist.md) | Starter list of impact indicators and the rules for counting them | |
+| [19](19-volunteer-self-registration-portal.md) | Volunteer self-registration portal | [0052](../adr/0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md) |

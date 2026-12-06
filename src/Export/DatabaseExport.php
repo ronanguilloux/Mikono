@@ -24,6 +24,8 @@ final readonly class DatabaseExport
     private const array DROPPED_COLUMNS = [
         // Password hashes are nobody's business outside the login form.
         'user' => ['password'],
+        // The same for volunteers' portal logins (ADR 0052).
+        'volunteer_account' => ['password'],
         // Useless without the runtime key, which never travels with a copy (ADR 0033).
         'volunteer' => ['passport_number_ciphertext'],
     ];

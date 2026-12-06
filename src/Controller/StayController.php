@@ -94,6 +94,9 @@ final class StayController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid() && $this->fits($form, $stay, $volunteer)) {
             $stay->touch();
+            // A stay the volunteer declared on the portal is confirmed by the
+            // first staff save (ADR 0052).
+            $stay->confirm();
             $this->entityManager->flush();
 
             $this->addFlash('success', sprintf('Stay updated for %s.', $volunteer->getFullName()));

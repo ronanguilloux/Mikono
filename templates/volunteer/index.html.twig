@@ -37,7 +37,7 @@
         data-volunteer-search
     >
         {% for key, value in app.request.query.all %}
-            {% if key not in ['page', 'q', 'skill', 'status', 'branch', 'source'] and value is not iterable %}
+            {% if key not in ['page', 'q', 'skill', 'status', 'branch', 'source', 'signup'] and value is not iterable %}
                 <input type="hidden" name="{{ key }}" value="{{ value }}">
             {% endif %}
         {% endfor %}
@@ -100,11 +100,23 @@
                 <option value="{{ option.id }}" {{ source and source.id == option.id ? 'selected' : '' }}>{{ option.name }}</option>
             {% endfor %}
         </select>
+        {# Portal sign-ups (ADR 0052); `new` is where the nav's pill lands. #}
+        <label for="volunteer-signup" class="sr-only">Sign-up</label>
+        <select
+            id="volunteer-signup"
+            name="signup"
+            class="rounded-md border border-slate-300 px-2 py-1 text-sm focus:border-brand-500 focus:outline-none"
+            data-action="change->auto-submit#submit"
+        >
+            <option value="">Any sign-up</option>
+            <option value="online" {{ signup == 'online' ? 'selected' : '' }}>Signed up online</option>
+            <option value="new" {{ signup == 'new' ? 'selected' : '' }}>New online sign-ups</option>
+        </select>
         <button type="submit" class="sr-only">Search</button>
 
-        {% if search or skill or status is not null or branch or source %}
+        {% if search or skill or status is not null or branch or source or signup %}
             <a
-                href="{{ path('volunteer_index', app.request.query.all|filter((v, k) => k not in ['page', 'q', 'skill', 'status', 'branch', 'source'] and v is not iterable)) }}"
+                href="{{ path('volunteer_index', app.request.query.all|filter((v, k) => k not in ['page', 'q', 'skill', 'status', 'branch', 'source', 'signup'] and v is not iterable)) }}"
                 class="text-brand-600 hover:underline"
                 data-turbo-action="replace"
             >Clear filters</a>
@@ -116,6 +128,6 @@
         :rows="rows"
         :pagination="pagination"
         :sortState="sortState"
-        :emptyMessage="status is not null or branch or source ? 'No volunteers match these filters.' : (search ? 'No volunteers match “' ~ search ~ '”' ~ (skill ? ' with ' ~ skill.name : '') ~ '.' : (skill ? 'No volunteers hold ' ~ skill.name ~ '.' : 'No volunteers yet — add the first one above.'))"
+        :emptyMessage="status is not null or branch or source or signup ? 'No volunteers match these filters.' : (search ? 'No volunteers match “' ~ search ~ '”' ~ (skill ? ' with ' ~ skill.name : '') ~ '.' : (skill ? 'No volunteers hold ' ~ skill.name ~ '.' : 'No volunteers yet — add the first one above.'))"
     />
 {% endblock %}

@@ -9,7 +9,15 @@ security:
             entity:
                 class: App\Entity\User
                 property: email
+        # Volunteers' own logins (ADR 0052): a separate entity and provider, so
+        # no volunteer account can ever load as a staff User.
+        volunteer_account_provider:
+            entity:
+                class: App\Entity\VolunteerAccount
+                property: email
 
+    # ROLE_VOLUNTEER must never appear here under ROLE_USER: it would hand
+    # every volunteer every list, and so every export (ADR 0029, ADR 0052).
     role_hierarchy:
         ROLE_ADMIN: ROLE_USER
 
@@ -31,6 +39,24 @@ security:
             provider: app_user_provider
             user_checker: App\Security\UserChecker
             oauth2: true
+        # The volunteer portal (ADR 0052): public sign-up at /join, a
+        # volunteer's own profile under /my. Its own context, so a staff session
+        # and a volunteer session never see each other.
+        portal:
+            pattern: ^/(join|my)(/|$)
+            lazy: true
+            provider: volunteer_account_provider
+            form_login:
+                login_path: portal_login
+                check_path: portal_login
+                default_target_path: portal_profile
+                enable_csrf: true
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
+            logout:
+                path: portal_logout
+                target: portal_login
         main:
             lazy: true
             provider: app_user_provider
@@ -59,6 +85,9 @@ security:
         # admin ends their tokens at once, without waiting for expiry.
         - { path: ^/(api|mcp)(/|$), allow_if: "is_granted('ROLE_ADMIN') and is_granted('ROLE_OAUTH2_READ')" }
         - { path: ^/login, roles: PUBLIC_ACCESS }
+        - { path: ^/join(/|$), roles: PUBLIC_ACCESS }
+        - { path: ^/my/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/my(/|$), roles: ROLE_VOLUNTEER }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:

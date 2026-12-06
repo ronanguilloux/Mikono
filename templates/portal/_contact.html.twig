@@ -1,0 +1,23 @@
+{#
+    Who a signed-in volunteer can ask (ADR 0052). Never shown logged out: the
+    Volunteer Manager's own number is for people who have signed up. The
+    details come from env (PORTAL_CONTACT_*), never from this repository.
+#}
+<aside class="mt-8 rounded-lg border border-brand-200 bg-brand-50 p-4 text-sm" aria-labelledby="portal-contact-title">
+    <h2 id="portal-contact-title" class="mb-1 font-semibold text-brand-900">Questions? Contact {{ portal_contact.name }}</h2>
+    <p class="mb-2 text-slate-700">The Volunteer Manager at UCESCO, for anything about your stay or this form.</p>
+    <ul class="space-y-1">
+        {% if portal_contact.whatsapp is not empty %}
+            {# wa.me wants the international number as digits only. #}
+            {% set whatsapp = portal_contact.whatsapp|replace({'+': '', ' ': ''}) %}
+            <li>
+                <a href="https://wa.me/{{ whatsapp }}" class="font-medium text-brand-700 hover:underline" rel="noopener" target="_blank">
+                    WhatsApp: +{{ whatsapp }}
+                </a>
+            </li>
+        {% endif %}
+        {% if portal_contact.email is not empty %}
+            <li><a href="mailto:{{ portal_contact.email }}" class="font-medium text-brand-700 hover:underline">{{ portal_contact.email }}</a></li>
+        {% endif %}
+    </ul>
+</aside>

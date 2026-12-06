@@ -4,9 +4,10 @@ import { Controller } from '@hotwired/stimulus';
  * Flips a password field between hidden and plain text — the ordinary "show
  * what I am typing" affordance, worth having on a phone keyboard.
  *
- * It never reveals a stored password: the only PasswordType in the app is
- * UserFormType's unmapped `plainPassword`, which is always a *new* password
- * being typed. The stored one is a hash and nothing on that screen knows it.
+ * It never reveals a stored password: every PasswordType in the app is an
+ * unmapped field the person is typing right now (UserFormType's new password,
+ * the portal's sign-up and change-password forms). The stored one is a hash
+ * and no screen knows it.
  */
 export default class extends Controller {
     static targets = ['input', 'label'];

@@ -11,8 +11,9 @@ Program: beneficiariesReached, createdAt, endDate, id, name, startDate, suggeste
 Project: createdAt, description, id, isActive, name, ownership, partnerOrganizationName, updatedAt | branch, createdBy, updatedBy
 Skill: description, id, name | 
 Source: description, id, name | 
-Stay: createdAt, endDate, id, startDate, updatedAt | achievements, branch, createdBy, updatedBy, volunteer
+Stay: confirmedAt, createdAt, endDate, id, startDate, updatedAt | achievements, branch, createdBy, updatedBy, volunteer
 UsageEvent: id, name, occurredAt | 
 User: createdAt, email, fullName, id, isActive, password, roles, updatedAt | 
-Volunteer: accommodationAddress, accommodationPreference, countryOfResidence, createdAt, dateOfBirth, driveFolderUrl, education, email, emergencyContacts, employer, experienceWithChildren, facebook, favouriteFood, firstName, freeTimeActivities, gender, hobbies, id, instagram, interests, lastName, legacyRecord, linkedin, motivation, nationality, notes, passportExpiresOn, passportNumberCiphertext, phone, pickupAirport, profession, skillsDescription, supervisor, tiktok, twitter, updatedAt | createdBy, photo, skills, sources, stays, updatedBy
+Volunteer: accommodationAddress, accommodationPreference, countryOfResidence, createdAt, dateOfBirth, driveFolderUrl, education, email, emergencyContacts, employer, experienceWithChildren, facebook, favouriteFood, firstName, freeTimeActivities, gender, hobbies, id, instagram, interests, lastName, legacyRecord, linkedin, motivation, nationality, notes, passportExpiresOn, passportNumberCiphertext, phone, pickupAirport, privacyNoticeAcknowledgedAt, profession, sensitiveDataConsentAt, skillsDescription, supervisor, tiktok, twitter, updatedAt | createdBy, photo, skills, sources, stays, updatedBy
+VolunteerAccount: createdAt, email, id, password, profileUpdatedAt, reviewedAt | volunteer
 VolunteerPhoto: bytes, id, updatedAt | 

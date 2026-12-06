@@ -16,6 +16,7 @@ use App\Factory\StayFactory;
 use App\Factory\UserFactory;
 use App\Factory\SkillFactory;
 use App\Factory\SourceFactory;
+use App\Factory\VolunteerAccountFactory;
 use App\Factory\VolunteerFactory;
 use App\Repository\SkillRepository;
 use App\Repository\SourceRepository;
@@ -1425,5 +1426,67 @@ final class VolunteerControllerTest extends WebTestCase
         file_put_contents($path, $jpeg);
 
         return $path;
+    }
+
+    /**
+     * Portal sign-ups on the staff side (ADR 0052): a pill on the list, a
+     * filter that reaches the export, a nav count that clears once someone
+     * opens the record, and the login removed with the volunteer.
+     */
+    #[Test]
+    public function onlineSignUpsAreBadgedFilteredAndCountedUntilOpened(): void
+    {
+        $client = static::createClient();
+        $account = VolunteerAccountFactory::createOne(['volunteer' => VolunteerFactory::new()->withoutStay()->with(['firstName' => 'Amani'])]);
+        VolunteerFactory::createOne(['firstName' => 'Baraka']);
+        $client->loginUser(UserFactory::createOne());
+
+        $crawler = $client->request('GET', '/volunteers');
+        self::assertSelectorTextContains('[data-new-signups]', '1 new sign-up');
+        self::assertStringContainsString('Online', $crawler->filter('tr:contains("Amani")')->text());
+        self::assertStringNotContainsString('Online', $crawler->filter('tr:contains("Baraka")')->text());
+
+        $client->request('GET', '/volunteers?signup=new');
+        self::assertSelectorTextContains('table', 'Amani');
+        self::assertSelectorTextNotContains('table', 'Baraka');
+
+        $client->request('GET', '/volunteers/export.csv?signup=online');
+        $csv = $client->getInternalResponse()->getContent();
+        self::assertStringContainsString('Amani', $csv);
+        self::assertStringNotContainsString('Baraka', $csv);
+
+        $client->request('GET', "/volunteers/{$account->getVolunteer()->getId()}");
+        self::assertSelectorTextContains('[data-volunteer-portal]', 'Signed up online on');
+        self::assertSelectorTextContains('[data-volunteer-portal]', 'no sensitive-data consent');
+
+        $client->request('GET', '/volunteers');
+        self::assertSelectorNotExists('[data-new-signups]');
+        $client->request('GET', '/volunteers?signup=new');
+        self::assertSelectorTextNotContains('table', 'Amani');
+    }
+
+    #[Test]
+    public function aMalformedSignUpFilterIsABadRequest(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(UserFactory::createOne());
+
+        $client->request('GET', '/volunteers?signup=everyone');
+
+        self::assertResponseStatusCodeSame(400);
+    }
+
+    #[Test]
+    public function deletingAVolunteerDeletesTheirPortalLogin(): void
+    {
+        $client = static::createClient();
+        VolunteerAccountFactory::createOne();
+        $client->loginUser(UserFactory::createOne());
+
+        $client->request('GET', '/volunteers');
+        $client->submitForm('Delete');
+
+        self::assertResponseRedirects('/volunteers');
+        self::assertSame(0, VolunteerAccountFactory::repository()->count([]));
     }
 }

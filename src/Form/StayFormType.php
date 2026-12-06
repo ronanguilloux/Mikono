@@ -21,31 +21,36 @@ final class StayFormType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        // On the portal (ADR 0052) a volunteer picks among active branches only
+        // and gets no "Manage" link: Settings are staff screens.
+        $forVolunteer = true === $options['for_volunteer'];
         $builder
             // Every branch, inactive ones labelled rather than hidden: editing
             // an old stay must never force moving it to another branch.
             ->add('branch', EntityType::class, [
                 'class' => Branch::class,
                 'choice_label' => static fn(Branch $branch) => $branch->getName() . ($branch->isActive() ? '' : ' (inactive)'),
-                'query_builder' => static fn(BranchRepository $branches): QueryBuilder => $branches->createOrderedByNameQueryBuilder(),
+                'query_builder' => $forVolunteer
+                    ? static fn(BranchRepository $branches): QueryBuilder => $branches->createOrderedByNameQueryBuilder()->andWhere('b.isActive = true')
+                    : static fn(BranchRepository $branches): QueryBuilder => $branches->createOrderedByNameQueryBuilder(),
                 'placeholder' => 'Choose a branch',
-                'manage_route' => 'branch_index',
-                'manage_label' => 'branches',
-            ])
+                'label' => $forVolunteer ? 'UCESCO branch' : null,
+            ] + ($forVolunteer ? [] : ['manage_route' => 'branch_index', 'manage_label' => 'branches']))
             ->add('startDate', DateType::class, [
                 'widget' => 'single_text',
                 'input' => 'datetime_immutable',
-                'label' => 'First day',
+                'label' => $forVolunteer ? 'Planned first day' : 'First day',
             ])
             ->add('endDate', DateType::class, [
                 'widget' => 'single_text',
                 'input' => 'datetime_immutable',
-                'label' => 'Last day',
+                'label' => $forVolunteer ? 'Planned last day' : 'Last day',
             ]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => Stay::class]);
+        $resolver->setDefaults(['data_class' => Stay::class, 'for_volunteer' => false]);
+        $resolver->setAllowedTypes('for_volunteer', 'bool');
     }
 }

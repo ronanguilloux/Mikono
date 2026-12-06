@@ -1,0 +1,15 @@
+{#
+    The short layer of the privacy notice (DPA s.29), shown before anything is
+    collected; the full text is at /join/privacy. Draft until UCESCO agrees it.
+#}
+<section class="mb-6 rounded-lg border border-slate-200 bg-white p-4 text-sm" aria-labelledby="privacy-summary-title">
+    {{ include('portal/_draft.html.twig') }}
+    <h2 id="privacy-summary-title" class="mb-2 font-semibold">How UCESCO uses your information</h2>
+    <ul class="list-disc space-y-1 pl-5 text-slate-700">
+        <li>UCESCO Africa uses what you enter here to organise your volunteering (placement, airport pickup, accommodation) and to keep you safe in an emergency.</li>
+        <li>Only the fields marked <span class="text-red-600">*</span> are needed. Everything else is your choice, and you can change it at any time.</li>
+        <li>UCESCO's volunteer team can see it. Staff may also look it up through an AI assistant (Claude by Anthropic or ChatGPT by OpenAI), which processes it outside Kenya.</li>
+        <li>You can ask to see, correct or delete your information: <a href="mailto:volunteer@ucesco.org" class="text-brand-700 hover:underline">volunteer@ucesco.org</a>.</li>
+    </ul>
+    <p class="mt-2"><a href="{{ path('portal_privacy') }}" class="font-medium text-brand-700 hover:underline" target="_blank">Read the full privacy notice</a></p>
+</section>

@@ -92,7 +92,7 @@ final class ConnectAiControllerTest extends WebTestCase
         $crawler = $client->request('GET', '/connect-ai/readable');
 
         // Every panel is in the HTML, so the list works without JavaScript.
-        self::assertCount(15, $crawler->filter('[data-readable-map] [data-field-map-target="panel"]'));
+        self::assertCount(16, $crawler->filter('[data-readable-map] [data-field-map-target="panel"]'));
         self::assertSelectorExists('[data-readable-map] svg .ent.tone-sensitive[data-id="volontaire"]');
 
         $volunteer = $crawler->filter('[data-field-map-target="panel"][data-id="volontaire"]')->text();
@@ -104,6 +104,9 @@ final class ConnectAiControllerTest extends WebTestCase
         self::assertStringContainsString('Volunteer: passport number', $never);
         self::assertStringContainsString('User: password', $never);
         self::assertStringContainsString('Login attempt', $never);
+        // Volunteers' portal logins (ADR 0052) are drawn, and never readable.
+        self::assertStringContainsString('Volunteer account', $never);
+        self::assertStringContainsString('Nothing in it is readable.', $crawler->filter('[data-field-map-target="panel"][data-id="compte"]')->text());
     }
 
     #[Test]

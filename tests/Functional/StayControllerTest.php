@@ -13,7 +13,9 @@ use App\Factory\ProjectFactory;
 use App\Factory\StayFactory;
 use App\Factory\UserFactory;
 use App\Factory\VolunteerFactory;
+use App\Entity\Stay;
 use App\Enum\ActivityDuration;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Attribute\ResetDatabase;
@@ -284,5 +286,52 @@ final class StayControllerTest extends WebTestCase
         $pie = $crawler->filter('[data-dispatch] figure')->first();
         self::assertStringContainsString('4 days · incl. 1 planned', $pie->text());
         self::assertStringContainsString('Olympic School — Reading 2 50%', $pie->text());
+    }
+
+    /**
+     * A stay the volunteer declared on the portal stays "Self-declared" until
+     * a staff member saves it (ADR 0052).
+     */
+    #[Test]
+    public function aStaffSaveConfirmsASelfDeclaredStay(): void
+    {
+        $client = static::createClient();
+        $volunteer = VolunteerFactory::new()->withoutStay()->create();
+        $stay = Stay::declaredByVolunteer()
+            ->setBranch(BranchFactory::find(['name' => 'Nairobi (HQ)']))
+            ->setStartDate(new \DateTimeImmutable('2027-02-01'))
+            ->setEndDate(new \DateTimeImmutable('2027-03-01'))
+            ->setVolunteer($volunteer);
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $entityManager->persist($stay);
+        $entityManager->flush();
+        $client->loginUser(UserFactory::createOne());
+
+        $client->request('GET', "/volunteers/{$volunteer->getId()}");
+        self::assertSelectorTextContains('[data-stays]', 'Self-declared');
+
+        $crawler = $client->request('GET', "/stays/{$stay->getId()}/edit");
+        $client->submit($crawler->selectButton('Save')->form());
+
+        self::assertResponseRedirects("/volunteers/{$volunteer->getId()}");
+        $client->followRedirect();
+        self::assertSelectorTextNotContains('[data-stays]', 'Self-declared');
+        $reloaded = static::getContainer()->get(EntityManagerInterface::class)->find(Stay::class, $stay->getId());
+        self::assertInstanceOf(Stay::class, $reloaded);
+        self::assertNotNull($reloaded->getConfirmedAt());
+    }
+
+    #[Test]
+    public function aStayEnteredByStaffIsConfirmedFromTheStart(): void
+    {
+        $client = static::createClient();
+        $stay = StayFactory::createOne();
+        $client->loginUser(UserFactory::createOne());
+
+        $client->request('GET', "/volunteers/{$stay->getVolunteer()?->getId()}");
+
+        self::assertFalse($stay->isSelfDeclared());
+        self::assertSelectorTextNotContains('[data-stays]', 'Self-declared');
     }
 }

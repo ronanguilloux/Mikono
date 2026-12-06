@@ -1,6 +1,6 @@
 # 0034. Comply with Kenya's Data Protection Act 2019 across every personal-data field, store and processor
 
-Date: 2026-10-31
+Date: 2026-12-05
 
 ## Status
 
@@ -36,12 +36,18 @@ These facts drive the decision:
   ([ADR 0032](0032-store-volunteer-profile-fields-as-optional-and-photos-as-re-encoded-jpeg-blobs-in-sqlite.md),
   [ADR 0033](0033-encrypt-passport-numbers-at-rest-with-a-runtime-sodium-key.md)).
   Stays and activities record where a volunteer was and when. Staff
-  accounts hold an email, a full name, roles and a password hash.
+  accounts hold an email, a full name, roles and a password hash. A
+  volunteer who registers themselves has an account holding a login
+  email and a password hash.
   Sign-ins, API reads, the Caddy access log, the error log, sessions,
   backups and exports each hold copies of some of it.
-- **Volunteers never log in.** Only UCESCO staff do, as `ROLE_USER` or
-  `ROLE_ADMIN`. Anything a volunteer must be told or asked happens
-  outside the app, at onboarding.
+- **Volunteers log in to their own record only.** Staff log in as
+  `ROLE_USER` or `ROLE_ADMIN`. A volunteer may register and update their
+  own profile through a separate portal, as `ROLE_VOLUNTEER`, which
+  reaches no list, no other record and no export
+  ([ADR 0052](0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md)).
+  Volunteers who register there are told and asked in the app; those
+  UCESCO enters itself are told and asked at onboarding.
 - **Where the data sits.** Production is to run on a VPS in Kenya, from a
   provider that commits in writing to the Act and to keeping the data in
   Kenya, under an account UCESCO holds (ADR 0035). UAT runs on a
@@ -104,6 +110,7 @@ The existing personal-data stores, and the ADR that bounds each one:
 | `stay` | Where a volunteer is attached, and when | [0026](0026-attach-volunteers-to-branches-through-dated-stays-and-derive-active-from-them.md) |
 | `achievement` | What a volunteer achieved in a stay; free-text description | [0038](0038-record-achievements-on-a-volunteers-stay.md) |
 | `activity`, `escort` | What a volunteer did, when, with whom | [0013](0013-record-every-escort-on-an-activity.md), [0030](0030-insert-programs-between-projects-and-activities.md) |
+| `volunteer_account` | A volunteer's login email and password hash; when they signed up and last updated their profile | [0052](0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md) |
 | `user` | Staff email, full name, roles, password hash; their id as `createdBy`/`updatedBy` on volunteers, stays, achievements, activities, projects and programs | This ADR, rule 7, [0043](0043-record-who-added-and-last-edited-volunteers-stays-achievements-activities-projects-and-programs.md) |
 | `login_attempt` | Email-or-null and IP, 90 days | [0028](0028-record-login-attempts-with-identifier-and-ip-for-90-days-admin-only.md) |
 | `api_access` | Who read what through the API: staff email, path (which can carry a record id), whether through MCP; 90 days | [0050](0050-expose-a-read-only-api-and-mcp-server-to-claude-behind-oauth.md) |
@@ -111,7 +118,7 @@ The existing personal-data stores, and the ADR that bounds each one:
 | `usage_event` | None, by design | [0021](0021-read-usage-from-an-in-app-usage-screen-over-the-caddy-access-log.md) |
 | Caddy access log | IP, user agent, full URI including search terms | [0021](0021-read-usage-from-an-in-app-usage-screen-over-the-caddy-access-log.md), rule 6 |
 | Error log | Exception messages, which can carry bound SQL values | [0031](0031-show-production-errors-on-an-in-app-admin-screen-over-a-rotating-json-error-log.md) |
-| Session files | Staff security token, 8 hours idle | [0020](0020-keep-sessions-on-the-database-volume-in-files.md) |
+| Session files | Staff and volunteer security tokens, 8 hours idle | [0020](0020-keep-sessions-on-the-database-volume-in-files.md) |
 | Local and off-site backups | The whole database | [0035](0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md), rules 3, 6 and 7 |
 | Exported files | Volunteer and staff names, emails, phones | [0029](0029-export-every-list-view-to-csv-or-xlsx-with-openspout-open-to-all-signed-in-staff.md) |
 | Repository and fixtures | Volunteer first names as the rosters give them | [0012](0012-seed-fixtures-from-the-real-whatsapp-roster-archive.md) |
@@ -220,12 +227,23 @@ practicable (s.29):
   voluntary or mandatory;
 - (h) the consequences of not providing some or all of it.
 
-**This is a written privacy notice, given by UCESCO at onboarding.**
-Volunteers never log in, so it is not an in-app banner or checkbox. The
-same conversation is where UCESCO gathers and records any consent the
-processing needs, including s.49(1) consent where rule 3 requires it.
-The notice describes the data Mikono actually holds, so a new
-field updates the notice.
+**This is a written privacy notice, given in two ways.**
+
+- **A volunteer who registers through the portal** (ADR 0052) reads a
+  layered notice on the sign-up page, with the full notice one link away,
+  and must acknowledge it before an account is created. The date is
+  stored as `Volunteer::$privacyNoticeAcknowledgedAt`. The same portal
+  asks the s.49(1) consent rule 3 requires for gender and emergency
+  contacts, stored as `Volunteer::$sensitiveDataConsentAt`. Without it
+  those fields can't be filled in, and withdrawing it clears them. The
+  portal stays off in production until UCESCO agrees the texts.
+- **A volunteer UCESCO enters itself** is given the notice at onboarding,
+  and that conversation is where UCESCO gathers and records any consent
+  the processing needs, including s.49(1) consent where rule 3 requires
+  it.
+
+The notice describes the data Mikono actually holds, so a new field
+updates the notice, in the app and on paper alike.
 
 Emergency contacts are data about the relatives, collected through the
 volunteer rather than from the relatives themselves. That indirect
@@ -300,8 +318,11 @@ are chosen and during the processing (s.41(1), (2)), with regard to the
 state of technology, cost, risk and the nature of the data (s.42(1)). The
 measures s.41(4) lists are in place, and a change must keep them:
 
-- **Every page is behind a login**, and admin screens (`/usage`, users,
-  sign-ins, errors) are behind `ROLE_ADMIN`.
+- **Every page is behind a login**, except the portal's sign-up,
+  privacy notice and login pages (ADR 0052), and admin screens
+  (`/usage`, users, sign-ins, errors) are behind `ROLE_ADMIN`.
+- **A volunteer reaches only their own record**, through a separate
+  firewall, and `ROLE_VOLUNTEER` never inherits `ROLE_USER` (ADR 0052).
 - **Passwords are stored only as hashes**, and logins are throttled.
 - **Traffic is TLS only.**
 - **Uploaded photos are re-encoded**, which strips EXIF and GPS
@@ -323,9 +344,9 @@ measures s.41(4) lists are in place, and a change must keep them:
   recorded in `api_access`. The passport number never reaches them
   (ADR 0050).
 
-A less-trusted role, such as volunteers logging in themselves, reopens
 [ADR 0029](0029-export-every-list-view-to-csv-or-xlsx-with-openspout-open-to-all-signed-in-staff.md)'s
-rule that anyone who can view a list may export it.
+rule that anyone who can view a list may export it holds because only
+staff see a list. Any other role given access to a list reopens it.
 
 ### 8. No new processor or third party without an ADR
 
@@ -365,11 +386,12 @@ rule 3.
 
 The other rules apply to this processing like any other:
 
-- **Withdrawal.** UCESCO handles a withdrawal under s.32(2) by hand: staff
-  clear the withdrawn fields on the volunteer's record, and the next read no
-  longer returns them. Mikono holds no per-volunteer consent record, so the
-  API can't exclude anyone by itself: any admin token reads whatever is on
-  the record.
+- **Withdrawal.** A volunteer who registered through the portal withdraws
+  their sensitive-data consent there, which clears gender and emergency
+  contacts. For anyone else UCESCO handles a withdrawal under s.32(2) by
+  hand: staff clear the withdrawn fields on the volunteer's record. Either
+  way the next read no longer returns them. The API excludes no one by
+  itself: any admin token reads whatever is on the record.
 - **Notice.** The privacy notice names Anthropic and its safeguards
   (rule 4, s.29(d)).
 - **Correction and erasure.** A correction or erasure is passed on to
@@ -456,17 +478,19 @@ ADR.
     shows what it breaks.
   - UCESCO can see which duties are its own and which the code supports.
 - **Negative / trade-offs:**
-  - **Notice and consent fall on UCESCO staff**, at every onboarding, on
-    paper or equivalent, and they must keep the proof.
+  - **Notice and consent fall on UCESCO staff** for every volunteer they
+    enter themselves, at onboarding, on paper or equivalent, and they must
+    keep the proof. The portal records both, dated, for volunteers who
+    register there.
   - **Sensitive data abroad depends on a signed consent.** Under s.49(1),
     without it emergency contacts or gender may not be processed outside
     Kenya: not on a server, backup destination or service abroad. The
     Claude connection is such a service.
-  - **The app holds no per-volunteer consent record**, so a withdrawal under
-    s.32(2) rests on UCESCO's staff clearing the field by hand. Clearing it
-    removes it from the whole app, not just this processing, so a withdrawn
-    emergency contact is gone from the screens too. It doesn't reach what
-    Claude has already read.
+  - **A withdrawal clears the field from the whole app**, not just this
+    processing, so a withdrawn emergency contact is gone from the screens
+    too. It doesn't reach what Claude has already read. Only the portal
+    records consent per volunteer; for anyone else a withdrawal under
+    s.32(2) rests on UCESCO's staff clearing the field by hand.
   - **Anonymisation, restriction, per-volunteer export and time-bound
     retention cost code** that no screen needed before.
   - **The exposure is real.** An administrative fine of up to KES 5
@@ -503,10 +527,12 @@ rules 6 and 7 apply wherever the data sits.
 not-for-profit body only where it has a political, philosophical,
 religious or trade union aim. UCESCO's aim is community development.
 
-### 4. An in-app consent banner
+### 4. Gather notice and consent in the app only
 
-**Rejected.** Volunteers never log in, so they would never see it. Consent
-is gathered and recorded by UCESCO at onboarding; as
+**Rejected.** Only volunteers who register through the portal ever see
+the app. The many UCESCO enters itself, from the legacy workbook or at
+onboarding, never log in, so for them consent is gathered and recorded by
+UCESCO at onboarding; as
 [`docs/brainstorm/06`](../brainstorm/06-usage-analytics-cockpit.md) put
 it, consent here is a conversation, not a banner.
 

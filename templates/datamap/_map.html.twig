@@ -3,7 +3,7 @@
     <div class="diagram-scroll">
     <svg id="map" viewBox="0 0 960 750" role="img" aria-labelledby="map-title map-desc" class="{{ focusing|default(false) ? 'focusing' }}">
       <title id="map-title">Mikono data diagram</title>
-      <desc id="map-desc">An activity points to a volunteer, a stay, a program, an activity type, a user and zero or more escorts. A stay points to a volunteer and a branch. A program points to a project, which points to a branch. A program offers several activity types, needs several skills and serves several beneficiary groups. A volunteer has zero or one photo, several skills and several recruitment sources. An achievement points to a stay and to a project of the same branch, and to zero or one indicator.</desc>
+      <desc id="map-desc">An activity points to a volunteer, a stay, a program, an activity type, a user and zero or more escorts. A stay points to a volunteer and a branch. A program points to a project, which points to a branch. A program offers several activity types, needs several skills and serves several beneficiary groups. A volunteer has zero or one photo, zero or one portal account, several skills and several recruitment sources. An achievement points to a stay and to a project of the same branch, and to zero or one indicator.</desc>
       <defs>
         <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrow"></path></marker>
         <marker id="ahl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrow-loop"></path></marker>
@@ -25,6 +25,7 @@
       <g class="edge loop" data-a="achievement" data-b="sejour"><path d="M380,227 L334,227" marker-end="url(#ahl)"></path></g>
       <g class="edge loop" data-a="achievement" data-b="projet"><path d="M580,227 L626,227" marker-end="url(#ahl)"></path></g>
       <g class="edge opt" data-a="achievement" data-b="indicator"><path d="M545,182 L640,114" marker-end="url(#ah)"></path></g>
+      <g class="edge opt" data-a="compte" data-b="volontaire"><path d="M14,690 L3,690 L3,430 L8,430" marker-end="url(#ah)"></path></g>
       <g class="edge many" data-a="volontaire" data-b="source"><path d="M40,348 L40,114" marker-end="url(#ah)"></path><text x="48" y="150">came through several</text></g>
       <g class="edge many" data-a="volontaire" data-b="skill"><path d="M212,445 C236,450 230,630 246,688" marker-end="url(#ah)"></path><text x="224" y="636" text-anchor="end">has several</text></g>
       <g class="edge many" data-a="programme" data-b="skill"><path d="M760,452 C700,478 700,622 640,624 L452,624 C438,624 428,634 422,646" marker-end="url(#ah)"></path><text x="560" y="644" text-anchor="middle">needs several</text></g>
@@ -53,6 +54,8 @@
         <text class="t" x="766" y="548">Activity type</text><text class="s" x="766" y="570">one single shared list</text><text class="k" x="766" y="590">unique name</text></g>
       <g class="ent minor {{ tones.achievement|default('') }}" data-id="achievement" tabindex="0" role="button" aria-label="Achievement"><rect x="380" y="182" width="200" height="90" rx="10"></rect>
         <text class="t" x="396" y="210">Achievement</text><text class="s" x="396" y="232">a milestone in a stay</text><text class="k" x="396" y="256">at a project, same branch</text></g>
+      <g class="ent minor {{ tones.compte|default('') }}" data-id="compte" tabindex="0" role="button" aria-label="Volunteer account"><rect x="14" y="650" width="196" height="80" rx="10"></rect>
+        <text class="t" x="30" y="678">Volunteer account</text><text class="s" x="30" y="700">their own portal login</text><text class="k" x="30" y="720">0 or 1 per volunteer</text></g>
       <g class="ent {{ tones.skill|default('') }}" data-id="skill" tabindex="0" role="button" aria-label="Skill"><rect x="250" y="650" width="190" height="80" rx="10"></rect>
         <text class="t" x="266" y="678">Skill</text><text class="s" x="266" y="700">one single shared list</text><text class="k" x="266" y="720">created with the app</text></g>
       <g class="ent {{ tones.source|default('') }}" data-id="source" tabindex="0" role="button" aria-label="Source"><rect x="10" y="22" width="200" height="90" rx="10"></rect>

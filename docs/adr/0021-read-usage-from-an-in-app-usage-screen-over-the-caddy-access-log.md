@@ -1,6 +1,6 @@
 # 21. Answer usage questions from the Caddy access log, read in an in-app `/usage` screen
 
-Date: 2026-10-04
+Date: 2026-12-05
 
 ## Status
 
@@ -20,7 +20,11 @@ Four facts decide it:
   access log is a local file the app can open — no sidecar, no shipper.
 - **Every page is behind a login**, so every event is a named staff
   member's behaviour, and URLs like `/volunteers/12/edit` carry record
-  identifiers. Production is to be hosted in Kenya under
+  identifiers. The exceptions are the volunteer portal's `/join`,
+  `/join/privacy` and `/my/login`
+  ([ADR 0052](0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md)):
+  portal pages, logged out or in, show up in `/usage` like any route.
+  Production is to be hosted in Kenya under
   [ADR 0035](0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md),
   so the server is not a transfer. Sending the data to a US provider would
   be one, under

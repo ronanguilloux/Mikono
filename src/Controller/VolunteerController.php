@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\Volunteer;
-use App\Entity\VolunteerPhoto;
+use App\Entity\VolunteerAccount;
 use App\Enum\VolunteerStatus;
 use App\Export\ListExport;
 use App\Form\VolunteerFormType;
@@ -19,17 +19,16 @@ use App\Repository\ActivityRepository;
 use App\Repository\BranchRepository;
 use App\Repository\SkillRepository;
 use App\Repository\SourceRepository;
+use App\Repository\VolunteerAccountRepository;
 use App\Repository\VolunteerRepository;
-use App\Security\PassportNumberCipher;
+use App\Volunteer\VolunteerProfileWriter;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\FormError;
-use Symfony\Component\Form\FormInterface;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Intl\Countries;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -52,8 +51,6 @@ final class VolunteerController extends AbstractController
         'status' => ['statusRank'],
     ];
 
-    private const int PHOTO_MAX_EDGE = 800;
-
     /** The list shows 24 px avatars; 96 px keeps them sharp on 2x screens whatever the aspect ratio. */
     private const int THUMB_MAX_EDGE = 96;
 
@@ -74,7 +71,8 @@ final class VolunteerController extends AbstractController
         private readonly BranchRepository $branches,
         private readonly EntityManagerInterface $entityManager,
         private readonly ListPaginator $paginator,
-        private readonly PassportNumberCipher $passportCipher,
+        private readonly VolunteerProfileWriter $profileWriter,
+        private readonly VolunteerAccountRepository $accounts,
         private readonly VolunteerImpactCalculator $impactCalculator,
     ) {}
 
@@ -91,6 +89,7 @@ final class VolunteerController extends AbstractController
         // discover it from a flash after confirming.
         $activityCounts = $this->volunteers->countReferencingActivitiesFor($volunteersOnPage);
         $statuses = $this->volunteers->findStatusesOn($volunteersOnPage, new \DateTimeImmutable('today'));
+        $signedUpOnline = $this->accounts->findVolunteerIdsWithAccount($volunteersOnPage);
 
         $rows = [];
         foreach ($volunteersOnPage as $volunteer) {
@@ -100,6 +99,8 @@ final class VolunteerController extends AbstractController
             $rows[] = [
                 'cells' => $this->cells($volunteer, $statuses),
                 'pills' => ['status' => ($statuses[(int) $id] ?? VolunteerStatus::NoStay)->tone()],
+                // Signed up on the portal (ADR 0052): a pill, never part of the cell.
+                'badges' => isset($signedUpOnline[(int) $id]) ? ['name' => 'Online'] : [],
                 'links' => ['name' => $this->generateUrl('volunteer_show', ['id' => $id])],
                 // getPhoto() is an unloaded proxy and its id is known without a
                 // query, so the list never reads photo bytes (ADR 0032).
@@ -138,6 +139,7 @@ final class VolunteerController extends AbstractController
             'branchOptions' => $this->branches->createOrderedByNameQueryBuilder()->getQuery()->getResult(),
             'source' => $this->requestedSource($request),
             'sourceOptions' => $this->sources->findAllOrderedByName(),
+            'signup' => $this->requestedSignup($request),
         ]);
     }
 
@@ -175,6 +177,15 @@ final class VolunteerController extends AbstractController
             $this->requestedBranch($request),
             $this->requestedSource($request),
         );
+        $signup = $this->requestedSignup($request);
+        if (null !== $signup) {
+            // Volunteers with a portal login; `new` keeps those no staff member
+            // has opened yet, the nav's "new sign-ups" (ADR 0052).
+            $queryBuilder->innerJoin(VolunteerAccount::class, 'signup', 'WITH', 'signup.volunteer = v');
+            if ('new' === $signup) {
+                $queryBuilder->andWhere('signup.reviewedAt IS NULL');
+            }
+        }
         $this->paginator->applySort($queryBuilder, $request, self::SORT_MAP);
 
         return $queryBuilder;
@@ -223,6 +234,25 @@ final class VolunteerController extends AbstractController
         return is_scalar($raw) && (int) $raw >= 1 ? $this->branches->find((int) $raw) : null;
     }
 
+    /**
+     * The index's `?signup=online|new` filter (ADR 0052). New code, so a
+     * malformed value is a 400 rather than a silent "no filter" (ADR 0023).
+     */
+    private function requestedSignup(Request $request): ?string
+    {
+        // Absent, or the filter form's blank "Any sign-up", means no filter.
+        $raw = $request->query->all()['signup'] ?? '';
+        if ('' === $raw) {
+            return null;
+        }
+
+        if (!\in_array($raw, ['online', 'new'], true)) {
+            throw new BadRequestHttpException('signup must be "online" or "new".');
+        }
+
+        return $raw;
+    }
+
     /** The index's `?source=<id>` filter, degrading like `?skill=`. */
     private function requestedSource(Request $request): ?Source
     {
@@ -254,8 +284,8 @@ final class VolunteerController extends AbstractController
         $form = $this->createForm(VolunteerFormType::class, $volunteer);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid() && $this->applyPhoto($form, $volunteer)) {
-            $this->applyPassportNumber($form, $volunteer);
+        if ($form->isSubmitted() && $form->isValid() && $this->profileWriter->applyPhoto($form, $volunteer)) {
+            $this->profileWriter->applyPassportNumber($form, $volunteer);
             $this->entityManager->persist($volunteer);
             $this->entityManager->flush();
 
@@ -300,7 +330,7 @@ final class VolunteerController extends AbstractController
             // next to the photo if the list ever gets slow.
             $image = imagecreatefromstring($bytes);
             if (false !== $image) {
-                $bytes = self::encodeJpeg($image, self::THUMB_MAX_EDGE);
+                $bytes = VolunteerProfileWriter::encodeJpeg($image, self::THUMB_MAX_EDGE);
             }
         }
 
@@ -313,6 +343,13 @@ final class VolunteerController extends AbstractController
     #[Route('/{id}', name: 'show', methods: ['GET'])]
     public function show(Volunteer $volunteer): Response
     {
+        // A sign-up stops counting as "new" in the nav once staff open it.
+        $account = $this->accounts->findOneBy(['volunteer' => $volunteer]);
+        if (null !== $account && null === $account->getReviewedAt()) {
+            $account->markReviewed();
+            $this->entityManager->flush();
+        }
+
         $activities = $this->activities->findByVolunteerOrderedByDateDesc($volunteer);
 
         $today = new \DateTimeImmutable('today');
@@ -380,11 +417,12 @@ final class VolunteerController extends AbstractController
 
         return $this->render('volunteer/show.html.twig', [
             'volunteer' => $volunteer,
+            'account' => $account,
             'impact' => $summary->impact,
             // Names, not codes; Countries is already here for the form's CountryType.
             'nationalityName' => null === $volunteer->getNationality() ? null : Countries::getName($volunteer->getNationality()),
             'residenceName' => null === $volunteer->getCountryOfResidence() ? null : Countries::getName($volunteer->getCountryOfResidence()),
-            'passportNumber' => $this->passportNumber($volunteer),
+            'passportNumber' => $this->profileWriter->passportNumber($volunteer),
             'stays' => $stays,
             'achievements' => $achievements,
             'activities' => $activities,
@@ -402,11 +440,11 @@ final class VolunteerController extends AbstractController
     public function edit(Request $request, Volunteer $volunteer): Response
     {
         $form = $this->createForm(VolunteerFormType::class, $volunteer);
-        $form->get('passportNumber')->setData($this->passportNumber($volunteer));
+        $form->get('passportNumber')->setData($this->profileWriter->passportNumber($volunteer));
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid() && $this->applyPhoto($form, $volunteer)) {
-            $this->applyPassportNumber($form, $volunteer);
+        if ($form->isSubmitted() && $form->isValid() && $this->profileWriter->applyPhoto($form, $volunteer)) {
+            $this->profileWriter->applyPassportNumber($form, $volunteer);
             $volunteer->touch();
             $this->entityManager->flush();
 
@@ -453,93 +491,6 @@ final class VolunteerController extends AbstractController
         $this->addFlash('success', sprintf('%s was deleted.', $volunteer->getFullName()));
 
         return $this->redirectToRoute('volunteer_index');
-    }
-
-    /** The decrypted passport number, if one is on file (ADR 0033). */
-    private function passportNumber(Volunteer $volunteer): ?string
-    {
-        $stored = $volunteer->getPassportNumberCiphertext();
-
-        return null === $stored ? null : $this->passportCipher->decrypt($stored);
-    }
-
-    /**
-     * Encrypts the form's unmapped passport number onto the volunteer; a blank
-     * field removes it. Stored uppercase and without spaces, as printed on
-     * the passport's data page.
-     *
-     * @param FormInterface<mixed> $form
-     */
-    private function applyPassportNumber(FormInterface $form, Volunteer $volunteer): void
-    {
-        $submitted = $form->get('passportNumber')->getData();
-        $number = is_string($submitted) ? strtoupper(str_replace(' ', '', $submitted)) : '';
-
-        $volunteer->setPassportNumberCiphertext('' === $number ? null : $this->passportCipher->encrypt($number));
-    }
-
-    /**
-     * Removes or replaces the photo from the form's unmapped fields. Every
-     * upload is decoded and re-encoded as a JPEG of at most PHOTO_MAX_EDGE px,
-     * which drops all metadata, GPS included. Returns false, with a form
-     * error, when the file cannot be decoded.
-     *
-     * @param FormInterface<mixed> $form
-     */
-    private function applyPhoto(FormInterface $form, Volunteer $volunteer): bool
-    {
-        if ($form->has('removePhoto') && true === $form->get('removePhoto')->getData()) {
-            $volunteer->setPhoto(null);
-        }
-
-        $upload = $form->get('photo')->getData();
-        if (!$upload instanceof UploadedFile) {
-            return true;
-        }
-
-        $path = $upload->getPathname();
-        $image = @imagecreatefromstring((string) file_get_contents($path));
-        if (false === $image) {
-            $form->get('photo')->addError(new FormError('This picture could not be read. Try another file.'));
-
-            return false;
-        }
-
-        // The re-encode below drops the EXIF Orientation tag, so apply it now
-        // or portrait phone photos come out sideways.
-        $exif = 'image/jpeg' === $upload->getMimeType() ? @exif_read_data($path) : false;
-        $angle = match (is_array($exif) ? ($exif['Orientation'] ?? 1) : 1) {
-            3 => 180,
-            6 => 270,
-            8 => 90,
-            default => 0,
-        };
-        if (0 !== $angle) {
-            $rotated = imagerotate($image, $angle, 0);
-            $image = false === $rotated ? $image : $rotated;
-        }
-
-        $volunteer->setPhoto(new VolunteerPhoto(self::encodeJpeg($image, self::PHOTO_MAX_EDGE)));
-
-        return true;
-    }
-
-    /** Scales $image down to fit $maxEdge px and encodes it as a metadata-free JPEG. */
-    private static function encodeJpeg(\GdImage $image, int $maxEdge): string
-    {
-        $width = imagesx($image);
-        $height = imagesy($image);
-        if (max($width, $height) > $maxEdge) {
-            $image = $width >= $height
-                ? imagescale($image, $maxEdge)
-                : imagescale($image, (int) round($width * $maxEdge / $height), $maxEdge);
-            \assert(false !== $image);
-        }
-
-        ob_start();
-        imagejpeg($image, null, 82);
-
-        return (string) ob_get_clean();
     }
 
     /**

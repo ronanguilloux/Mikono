@@ -9,7 +9,8 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * The two columns behind Authored. Null means "before ADR 0043", "written
- * from the console" or "that user was deleted" — UserRepository::
+ * from the console", "written by the volunteer on the portal" (ADR 0052) or
+ * "that user was deleted" — UserRepository::
  * detachAuthorship() clears them, since SQLite runs without foreign keys
  * here.
  */
@@ -33,7 +34,7 @@ trait AuthoredTrait
         return $this->updatedBy;
     }
 
-    public function recordAuthor(User $user, bool $isNew): void
+    public function recordAuthor(?User $user, bool $isNew): void
     {
         if ($isNew) {
             $this->createdBy = $user;

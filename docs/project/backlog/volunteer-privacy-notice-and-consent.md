@@ -32,15 +32,24 @@ rules 2–4.
 ## Done when
 
 - **Notice text:** a privacy notice covering s.29(a)–(h) is agreed with
-  UCESCO and handed to every volunteer at onboarding. Volunteers never log
-  in, so it is not an in-app page, though a copy may live in the repo or
-  on ucesco.org. It names Anthropic as a recipient and its safeguards
+  UCESCO. It names Anthropic and OpenAI as recipients and their safeguards
   ([ADR 0034](../../adr/0034-comply-with-kenyas-data-protection-act-2019.md)
-  rule 8).
-- **Consent record:** the volunteer record shows that the notice was
-  given, with the date. This is likely a nullable date field, which needs
-  a migration and its own ADR per rule 1.
-- **Only if sensitive data is processed outside Kenya** (see Why):
+  rule 8). The volunteer portal
+  ([ADR 0052](../../adr/0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md))
+  already shows a **draft** of it: the short layer in
+  `templates/portal/_privacy_summary.html.twig` and the full text at
+  `/join/privacy` (`templates/portal/privacy.html.twig`), with every
+  unsettled fact in square brackets. Agreeing the text means replacing
+  those drafts, dropping the "Draft" label (`_draft.html.twig`), and then
+  the portal may open in production. Volunteers whom staff enter are still
+  handed the notice at onboarding.
+- **Consent record:** `Volunteer::$privacyNoticeAcknowledgedAt` and
+  `Volunteer::$sensitiveDataConsentAt` exist (ADR 0052) and are filled by
+  the portal. What remains is a way for staff to record them for the
+  volunteers they enter, shown on the volunteer page.
+- **Only if sensitive data is processed outside Kenya** (see Why; on the
+  portal, the consent gate below already exists for gender and emergency
+  contacts, and the staff form still needs it):
   - the record also shows whether sensitive-data consent was given, with
     the date;
   - the emergency contacts field is disabled, or shows a warning, while

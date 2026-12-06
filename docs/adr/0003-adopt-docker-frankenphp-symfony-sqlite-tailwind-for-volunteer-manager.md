@@ -1,6 +1,6 @@
 # 3. Adopt Docker+FrankenPHP, Symfony 8.1, SQLite, and Tailwind+Symfony UX for the Volunteer Manager app
 
-Date: 2026-10-04
+Date: 2026-12-05
 
 ## Status
 
@@ -10,9 +10,11 @@ Accepted
 
 UCESCO needs a small internal web app so its Volunteer Manager (the VM) can
 track volunteers working at UCESCO's projects in Kibera (Nairobi) and
-Mombasa: login accounts, volunteers (who never log in), projects, activity
-types and the activity log. One non-technical daily user, a few hundred
-records. See
+Mombasa: login accounts, volunteers (who log in to their own record only,
+through the portal of
+[ADR 0052](0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md)),
+projects, activity types and the activity log. One non-technical daily
+user, a few hundred records. See
 [`docs/brainstorm/02-volunteer-manager-v0.1-context.md`](../brainstorm/02-volunteer-manager-v0.1-context.md).
 
 The development machine has no PHP or Composer installed. The choices below

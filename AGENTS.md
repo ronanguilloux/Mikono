@@ -72,7 +72,7 @@ implements it.
 - `.claude/agents/` — Claude Code-specific subagents (`adr-scribe`,
   `context-capturer`).
 - `src/Entity/`, `src/Repository/` — Doctrine entities (`User`,
-  `Volunteer`, `Project`, `Program`, `ActivityType`, `Skill`, `Source`, `BeneficiaryGroup`, `Activity`, `Escort`, `Branch`, `Stay`, `Achievement`, `Indicator`)
+  `Volunteer`, `VolunteerAccount`, `Project`, `Program`, `ActivityType`, `Skill`, `Source`, `BeneficiaryGroup`, `Activity`, `Escort`, `Branch`, `Stay`, `Achievement`, `Indicator`)
   and their repositories, each with a `countReferencingActivities()`
   delete-guard where applicable. `Branch`'s guard counts stays and projects, and its five real rows come from its migration, not the
   fixtures — tests start with them
@@ -168,6 +168,35 @@ implements it.
   2026-10-17 that all legacy volunteer data be imported and kept; the
   ODPC review follows the import
   ([card](docs/project/backlog/odpc-compliance-review-of-imported-data.md)).
+- **The volunteer portal** (`/join`, `/my`) lets a volunteer sign up and
+  edit their own record
+  ([ADR 0052](docs/adr/0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md)).
+  It has its own `portal` firewall and `VolunteerAccount` provider, and the
+  role `ROLE_VOLUNTEER`. **Never put that role under `ROLE_USER`**: every
+  volunteer would get every list and every export. Traps:
+  - Route names start with `portal_`, never `volunteer_`, which
+    `RouteSmokeTest` reads as a volunteer id.
+  - The staff nav is drawn on `is_granted('ROLE_USER')`, never on `app.user`:
+    a signed-in volunteer is a user too.
+  - `PortalStep` is the allowlist of section pages and their fields.
+    UCESCO's own fields (notes, supervisor, Drive folder, legacy record)
+    never go into `PortalSectionFormType`.
+  - Passport numbers and photos are written only through
+    `VolunteerProfileWriter`, by staff and portal alike.
+  - `Volunteer` has no inverse `account`: Doctrine would load it eagerly on
+    every list. Use `VolunteerAccountRepository`. `VolunteerAccountRemover`
+    deletes the account with its volunteer.
+  - A volunteer may declare their first stay only. It is read-only to them,
+    and `Stay::$confirmedAt` stays null until a staff save. A stay is born
+    confirmed, so a new staff write path needs nothing.
+  - Don't name a static method after a Twig-read getter. `Stay::selfDeclared()`
+    once shadowed `isSelfDeclared()` and tagged every stay.
+  - `VOLUNTEER_PORTAL_ENABLED` (0 by default) keeps the whole portal a 404
+    in production until UCESCO agrees the privacy text and
+    [the reset/email card](docs/project/backlog/volunteer-password-reset-and-email.md)
+    is done.
+  - The Volunteer Manager's contact details (`PORTAL_CONTACT_*`) live in env
+    vars, never in this public repo.
 - `src/Enum/` — backed PHP enums (`ProjectOwnership`,
   `ActivityDuration`), mapped as plain strings — portable off SQLite.
 - `src/Controller/`, `src/Form/`, `templates/<area>/` — one set per CRUD
