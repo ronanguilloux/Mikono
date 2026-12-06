@@ -8,6 +8,11 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  # Weekly rebuild so the floating base images (dunglas/frankenphp:1-php8.5,
+  # debian:13-slim) bring their PHP and Debian security fixes even when no
+  # code is pushed. Production still only gets them through `make deploy`.
+  schedule:
+    - cron: '0 3 * * 1'
   workflow_dispatch:
 
 env:
@@ -54,6 +59,9 @@ jobs:
           context: .
           target: frankenphp_prod
           push: true
+          pull: true
+          # The weekly run skips the cache so the apt-get layers re-run too.
+          no-cache: ${{ github.event_name == 'schedule' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha

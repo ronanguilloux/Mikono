@@ -33,7 +33,9 @@ deployment unit.**
 - `.github/workflows/build-image.yml` builds `frankenphp_prod` on `main` and
   pushes `ghcr.io/ronanguilloux/app-php-prod`, tagged with the commit SHA and
   `latest`. A production build that cannot complete is a red pipeline, not a
-  deploy-day discovery.
+  deploy-day discovery. It also rebuilds every Monday without cache, so the
+  floating base images' PHP and Debian security fixes ship even with no code
+  change; the server still only gets them through a deploy.
 - The server holds a checkout **only for the compose files** and runs
   `docker compose -f compose.yaml -f compose.prod.yaml pull && … up -d`. No
   Composer, PHP, Node or build toolchain on the host. Both compose files are

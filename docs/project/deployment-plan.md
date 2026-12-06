@@ -444,6 +444,12 @@ holding the only copy of the volunteer database. Watchtower-style
 auto-pull is the same trade with less visibility. At one maintainer and
 one user, a deploy is a decision, not a trigger.
 
+**Base-image security fixes.** CI rebuilds the image every Monday at
+03:00 UTC on the newest `dunglas/frankenphp:1-php8.5` and `debian:13-slim`,
+even with no commit. That rebuild reaches the server only on the next
+deploy, so run `make deploy` after it (`gh run list --workflow
+build-image.yml`) when nothing else has shipped that week.
+
 Pin a specific build by setting `IMAGE_TAG` to the commit's short SHA in
 `deploy.env` instead of `latest` — worth doing in general, so a deploy is
 an explicit act rather than whatever `latest` points at.
