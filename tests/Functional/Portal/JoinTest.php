@@ -25,15 +25,13 @@ final class JoinTest extends WebTestCase
     private const string PASSWORD = 'a long enough sentence';
 
     #[Test]
-    public function theJoinPageIsPublicAndShowsTheDraftPrivacyNotice(): void
+    public function theJoinPageIsPublicAndShowsThePrivacyNotice(): void
     {
         $client = static::createClient();
         $client->request('GET', '/join');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'How UCESCO uses your information');
-        self::assertSelectorTextContains('body', 'Draft, to be agreed with UCESCO');
-        self::assertSelectorTextContains('body', 'outside Kenya');
         // The Volunteer Manager's own number is for signed-in volunteers only.
         self::assertStringNotContainsString('254700000000', (string) $client->getResponse()->getContent());
         // No staff navigation for a visitor.
@@ -48,7 +46,6 @@ final class JoinTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Privacy notice for volunteers');
-        self::assertSelectorTextContains('body', '[Location: to be confirmed.]');
     }
 
     #[Test]
