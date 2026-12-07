@@ -39,7 +39,7 @@ The forces:
 
 ## Decision
 
-**Mikono serves its data read-only at `/api` and `/mcp`, to OAuth tokens
+**UCESCO Volunteers serves its data read-only at `/api` and `/mcp`, to OAuth tokens
 it issues itself, and only for a person who holds `ROLE_ADMIN`.**
 
 **1. REST.** API Platform 5 serves 14 Doctrine resources, `Get` and

@@ -43,7 +43,7 @@ The forces:
   ([ADR 0026](0026-attach-volunteers-to-branches-through-dated-stays-and-derive-active-from-them.md)).
   A new volunteer usually knows where and when they are coming before the
   VM records it.
-- **Password reset needs outgoing email**, which Mikono doesn't send. That
+- **Password reset needs outgoing email**, which UCESCO Volunteers doesn't send. That
   work, with the provider choice it needs, is its own card
   ([`volunteer-password-reset-and-email`](../project/backlog/volunteer-password-reset-and-email.md)).
 - **The repository is public**, so the VM's personal contact details can't
@@ -325,7 +325,7 @@ drop-list entry away from leaking.
 
 **Rejected.** Anyone who knows a volunteer's email could take over their
 record, emergency contacts and passport details included, without proving
-they own that address. Mikono sends no email to prove it. Claiming a
+they own that address. UCESCO Volunteers sends no email to prove it. Claiming a
 legacy record through a reset email belongs to the reset-and-email card.
 
 ### 4. One long profile form

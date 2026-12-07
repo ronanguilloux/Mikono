@@ -43,6 +43,7 @@ of the DPA.
 6. [A time limit on every copy of personal data](backlog/personal-data-retention.md) — **D**
 7. [Decommission UAT on Gandi and destroy every copy of its test data](backlog/decommission-uat-on-gandi.md) — **B**
 8. [ODPC compliance review of the imported legacy data](backlog/odpc-compliance-review-of-imported-data.md) — **D**
+9. [Remove production's old mikono volumes and container](backlog/remove-old-mikono-volumes.md) — **Z**
 
 ## Later
 

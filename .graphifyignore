@@ -21,7 +21,7 @@
 
 # ── Portable agent skills: generic Symfony/PHP guidance, not this app ──
 # 142 files (41% of the last build) documenting API Platform, Messenger,
-# Pest… none of which Mikono uses. They drown the real domain nodes.
+# Pest… none of which UCESCO Volunteers uses. They drown the real domain nodes.
 /.agents/skills/
 /.claude/skills/
 /.codex/skills/

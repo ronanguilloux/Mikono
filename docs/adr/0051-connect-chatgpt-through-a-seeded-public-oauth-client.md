@@ -9,7 +9,7 @@ Proposed
 ## Context
 
 [ADR 0050](0050-expose-a-read-only-api-and-mcp-server-to-claude-behind-oauth.md)
-serves Mikono's data read-only to OAuth tokens, for admins only. The maintainer
+serves UCESCO Volunteers' data read-only to OAuth tokens, for admins only. The maintainer
 wants ChatGPT to read it as well.
 
 Two things are open. The stable redirect below has not been verified against
@@ -40,7 +40,7 @@ The forces:
 
 ## Decision
 
-**An admin connects ChatGPT to Mikono as a user-defined OAuth client, through a
+**An admin connects ChatGPT to UCESCO Volunteers as a user-defined OAuth client, through a
 seeded public client `chatgpt` with one stable redirect, which `iss` on every
 `/authorize` redirect makes possible.**
 
@@ -66,7 +66,7 @@ clients, Claude included.
   or the discovery flag moves ChatGPT back to a per-connection callback, which
   the seeded redirect refuses.
 
-**4. `resource` is ignored.** The token's `aud` stays the client id. Mikono has
+**4. `resource` is ignored.** The token's `aud` stays the client id. UCESCO Volunteers has
 one resource, so nothing is checked. This is unverified against ChatGPT. A
 second resource would reopen it.
 
@@ -119,7 +119,7 @@ impact assessment apply to OpenAI as they do to Anthropic.
   - **Volunteers' data, sensitive data included, reaches OpenAI outside Kenya
     with no written processor contract and no proof of s.49(1) consent.** ADR
     0034's exposure applies for as long as the exception stands.
-  - **The training opt-out sits in each admin's ChatGPT account.** Mikono can't
+  - **The training opt-out sits in each admin's ChatGPT account.** UCESCO Volunteers can't
     see it or enforce it, and it is the only safeguard against model training
     named here.
   - An admin who disconnects one assistant loses both.
@@ -132,7 +132,7 @@ impact assessment apply to OpenAI as they do to Anthropic.
 ### 1. Client ID Metadata Documents
 
 **Rejected.** This includes mapping ChatGPT's URL client id to `chatgpt` by
-exact match. It saves one pasted value, but it advertises a capability Mikono
+exact match. It saves one pasted value, but it advertises a capability UCESCO Volunteers
 doesn't implement and takes more code.
 
 ### 2. Dynamic Client Registration

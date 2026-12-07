@@ -8,7 +8,7 @@ Accepted
 
 ## Context
 
-Before Mikono, UCESCO's Volunteer Manager already ran a working system:
+Before UCESCO Volunteers, UCESCO's Volunteer Manager already ran a working system:
 every weekday afternoon Edna posts the next day's schedule to the volunteers'
 WhatsApp group — sites, who goes where, which staff member accompanies them.
 [`docs/brainstorm/04`](../brainstorm/04-system-of-work-for-the-volunteer-manager.md)

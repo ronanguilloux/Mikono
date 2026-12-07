@@ -17,7 +17,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Lets an admin connect an AI app to Mikono alone, and disconnect it. There is
+ * Lets an admin connect an AI app to UCESCO Volunteers alone, and disconnect it. There is
  * no secret to hand out: the admin is identified by signing in, and the client
  * ID shown here isn't confidential. See ADR 0050.
  *

@@ -8,7 +8,7 @@ Proposed
 
 ## Context
 
-Mikono holds personal data about people in Kenya: UCESCO's volunteers,
+UCESCO Volunteers holds personal data about people in Kenya: UCESCO's volunteers,
 the staff who log in, and the relatives a volunteer names as emergency
 contacts. The Data Protection Act 2019 (No. 24 of 2019) applies, because
 UCESCO is established in Kenya and processes the data there (s.4(b)(i)).
@@ -30,7 +30,7 @@ These facts drive the decision:
   One did: s.49(1) requires the data subject's consent before sensitive
   personal data is processed out of Kenya, and emergency contacts are
   sensitive personal data.
-- **What Mikono holds.** A volunteer has a first name, an optional last
+- **What UCESCO Volunteers holds.** A volunteer has a first name, an optional last
   name, email, phone, free-text notes, nationality, country of residence,
   date of birth, profession, skills, interests, free-text emergency
   contacts (usually the names of relatives), a photo, an accommodation
@@ -74,11 +74,11 @@ These facts drive the decision:
 
 ## Decision
 
-**Mikono is built and operated so that UCESCO, as data controller, can
+**UCESCO Volunteers is built and operated so that UCESCO, as data controller, can
 meet Kenya's Data Protection Act 2019 under the rules below.**
 
 **Legacy data is imported whole.** On 2026-10-17 UCESCO's top management
-directed that Mikono import and keep every personal-data value held in
+directed that UCESCO Volunteers import and keep every personal-data value held in
 UCESCO's legacy volunteer workbook: the intro-form answers (social media
 accounts, hobbies, motivation, employer, education, favourite food,
 accommodation address, experience with children, and the rest), the
@@ -152,7 +152,7 @@ Sensitive personal data is processed only where the s.25 principles apply
   only with a valid explanation (s.25(e)), which the privacy notice gives
   (rule 4). The API sends it outside Kenya (rule 8), so it also needs each
   volunteer's consent under s.49(1) (rule 3).
-- **Mikono holds no health data.** Health data may be processed only by
+- **UCESCO Volunteers holds no health data.** Health data may be processed only by
   or under the responsibility of a health care provider, or by a person
   under a legal obligation of professional secrecy (s.46(1)). UCESCO's
   staff are neither in this role.
@@ -247,7 +247,7 @@ practicable (s.29):
   the processing needs, including s.49(1) consent where rule 3 requires
   it.
 
-The notice describes the data Mikono actually holds, so a new field
+The notice describes the data UCESCO Volunteers actually holds, so a new field
 updates the notice, in the app and on paper alike.
 
 Emergency contacts are data about the relatives, collected through the
@@ -429,12 +429,12 @@ The procedure lives in the deployment runbook
 ([`deployment-plan.md`](../project/deployment-plan.md) §11), where
 whoever finds a breach will look.
 
-### 10. Mikono does not record children as volunteers
+### 10. UCESCO Volunteers does not record children as volunteers
 
 Personal data about a child is processed only with a parent's or
 guardian's consent, in a way that protects the child's best interests,
 and with mechanisms for age verification and consent (s.33(1), (2)).
-Mikono has neither, so **it does not record minors as volunteers**: a
+UCESCO Volunteers has neither, so **it does not record minors as volunteers**: a
 date of birth under 18 is refused. Children named in UCESCO's source
 material, such as sponsored children in the WhatsApp exports, never enter
 git or the database (ADR 0012).
@@ -457,7 +457,7 @@ them:
   publishes one.
 - **Impact assessment.** Processing likely to result in high risk needs
   a data protection impact assessment beforehand (s.31(1)), submitted 60
-  days before the processing (s.31(5)). UCESCO screens Mikono's processing
+  days before the processing (s.31(5)). UCESCO screens UCESCO Volunteers' processing
   against that test and keeps the result.
 - **Transfer proof and consents** (rule 3).
 - **Ownership of the domain and DNS**, which are UCESCO's
@@ -466,7 +466,7 @@ them:
   in France (ADR 0017), and UCESCO's, with the Kenyan provider, never the
   maintainer's, once it moves (ADR 0035).
 
-**Automated decisions and commercial use.** Mikono takes no decision based
+**Automated decisions and commercial use.** UCESCO Volunteers takes no decision based
 solely on automated processing (s.35) and makes no commercial use of
 personal data (s.37). Claude, read through ADR 0050, answers an admin who
 decides, and it can change nothing in the app. An AI assistant that ranks,

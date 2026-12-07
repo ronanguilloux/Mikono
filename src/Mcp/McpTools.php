@@ -26,7 +26,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * Sub-requests skip the firewall, which is fine: it already ran for /mcp, and
  * access_control holds both paths to the same rule.
  */
-final readonly class MikonoTools
+final readonly class McpTools
 {
     /** API collection => the screen a person opens to check a record. */
     public const array SCREENS = [
@@ -135,7 +135,7 @@ final readonly class MikonoTools
     #[McpTool(
         name: 'get_report',
         title: 'Get a report',
-        description: 'The figures shown on Mikono\'s screens: screen is the page to check them on, and rows carry appUrl, volunteerUrl, stayUrl or projectUrl where they name a record. Cite those. Params by report: activity-summary: by (volunteer|project|program|activity_type|escort|branch|beneficiary_group|source), year with source. periods: step (month|year), branch. roster: date (YYYY-MM-DD, default today). program-matches: branch, program, who (present|upcoming). volunteer-impact: volunteer. stay-impact: stay. The rest take none. On activity-summary a half day counts 0.5 and a full day 1, and an Other duration counts 0, so totalDays undercounts it. On volunteer-impact and stay-impact every activity counts as one day. Hours are not recorded.',
+        description: 'The figures shown on UCESCO Volunteers\' screens: screen is the page to check them on, and rows carry appUrl, volunteerUrl, stayUrl or projectUrl where they name a record. Cite those. Params by report: activity-summary: by (volunteer|project|program|activity_type|escort|branch|beneficiary_group|source), year with source. periods: step (month|year), branch. roster: date (YYYY-MM-DD, default today). program-matches: branch, program, who (present|upcoming). volunteer-impact: volunteer. stay-impact: stay. The rest take none. On activity-summary a half day counts 0.5 and a full day 1, and an Other duration counts 0, so totalDays undercounts it. On volunteer-impact and stay-impact every activity counts as one day. Hours are not recorded.',
         annotations: new ToolAnnotations(readOnlyHint: true),
     )]
     public function getReport(

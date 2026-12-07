@@ -17,7 +17,7 @@
 set -euo pipefail
 
 REMOTE_HOST="deploy@volunteers.ucesco.org"
-REMOTE_DIR="/opt/mikono"
+REMOTE_DIR="/opt/volunteers"
 LOCAL_TMP_DIR="./var/tmp"
 DB_ENV="dev"
 
@@ -25,7 +25,7 @@ echo "1. Triggering remote backup on ${REMOTE_HOST}..."
 ssh "${REMOTE_HOST}" "cd ${REMOTE_DIR} && ./scripts/backup-db.sh"
 
 echo "2. Finding the latest backup file..."
-LATEST_BACKUP=$(ssh "${REMOTE_HOST}" "ls -t ${REMOTE_DIR}/backups/mikono-prod-*.db | head -n 1")
+LATEST_BACKUP=$(ssh "${REMOTE_HOST}" "ls -t ${REMOTE_DIR}/backups/volunteers-prod-*.db | head -n 1")
 
 if [ -z "${LATEST_BACKUP}" ]; then
     echo "Error: Could not find a backup file on the remote server."

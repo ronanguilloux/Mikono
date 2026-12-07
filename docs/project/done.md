@@ -6,6 +6,22 @@ see that folder's README for the rule). Newest entries first. Add a
 dated entry here whenever an item in
 [`next-steps.md`](next-steps.md) is completed and isn't ADR-worthy.
 
+## 2026-12-07 — Dropped the name Mikono
+
+The app is now "UCESCO Volunteers" on screen, and `volunteers` everywhere
+technical: the compose project (pinned with `name:` in `compose.yaml`,
+since the checkout folder had been renamed and Compose lost the stack),
+its volumes, `/opt/volunteers`, backup and export filenames, and
+`McpTools`. The MCP server announces itself as `ucesco-volunteers`.
+Docker can't rename a volume, so each was copied and checked file by file,
+on the dev machine and on production, with the old `mikono_*` volumes kept
+as the rollback ([card](backlog/remove-old-mikono-volumes.md)).
+`deploy.sh` now refuses to start when the project's `db_data` volume is
+missing, so a renamed project can never come up on an empty database.
+Left alone: this log and `docs/brainstorm/` (history), the server's
+hostname `srv-mikono`, the old `mikono.guilloux.org` names in
+`hosting-plan.md`, and the GitHub repository `ronanguilloux/Mikono`.
+
 ## 2026-12-07 — Retired `deploy.mikono.guilloux.org`
 
 Dropped from `SERVER_NAME` in the server's `deploy.env` and redeployed:

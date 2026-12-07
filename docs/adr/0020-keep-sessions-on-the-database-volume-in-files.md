@@ -76,7 +76,7 @@ That asymmetry is the whole reason for the split.
 - **Negative / trade-offs:**
   - **`db_data` now holds two kinds of thing, and only one of them is
     backed up.** [`scripts/backup-db.sh`](../../scripts/backup-db.sh)
-    names the database file explicitly and prunes only `mikono-*.db`, so
+    names the database file explicitly and prunes only `volunteers-*.db`, so
     it is unaffected — but the volume can no longer be described as "the
     entire application database" without a caveat, and
     [`hosting-plan.md`](../project/hosting-plan.md) §4 now carries one.

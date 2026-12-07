@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-10-04
 
-What Mikono's architecture requires of a server, and where that server
+What UCESCO Volunteers' architecture requires of a server, and where that server
 should be. A living document — it is edited in place as the answers firm
 up, unlike [`docs/adr/`](../adr/).
 [ADR 0003](../adr/0003-adopt-docker-frankenphp-symfony-sqlite-tailwind-for-volunteer-manager.md)
@@ -259,7 +259,7 @@ latency alone should expect to be disappointed by the stopwatch.
 
 ### The stronger argument is data protection
 
-Mikono holds personal data about Kenyan volunteers — names, contact
+UCESCO Volunteers holds personal data about Kenyan volunteers — names, contact
 details, and a record of where and when they worked. Kenya's **Data
 Protection Act 2019** places conditions on transferring personal data
 outside the country. Hosting in Kenya makes that question disappear

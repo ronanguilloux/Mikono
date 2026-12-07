@@ -16,7 +16,7 @@ the ADRs that rely on its rules (0017, 0035, 0036, 0037, 0038, 0039, 0041,
 0042, 0043, 0044, 0046, 0050) stay `Proposed`. The features they describe keep
 running. Set all thirteen back to `Accepted` when this card closes.
 
-Reading Mikono through Claude sends volunteers' personal data, sensitive data
+Reading UCESCO Volunteers through Claude sends volunteers' personal data, sensitive data
 included, to Anthropic outside Kenya. The maintainer reports that UCESCO has
 authorised this and holds the consents, but nothing on file shows it yet, and
 under the Act UCESCO carries the burden of proving consent (s.32(1)), must be

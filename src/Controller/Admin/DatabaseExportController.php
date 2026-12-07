@@ -24,7 +24,7 @@ final class DatabaseExportController extends AbstractController
         $response = new BinaryFileResponse($export->writeZip(), headers: ['Content-Type' => 'application/zip']);
         $response->setContentDisposition(
             ResponseHeaderBag::DISPOSITION_ATTACHMENT,
-            \sprintf('mikono-database-%s.zip', new \DateTimeImmutable('today')->format('Y-m-d')),
+            \sprintf('volunteers-database-%s.zip', new \DateTimeImmutable('today')->format('Y-m-d')),
         );
 
         return $response->deleteFileAfterSend();

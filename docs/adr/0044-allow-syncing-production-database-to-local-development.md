@@ -50,7 +50,7 @@ over SSH as the `deploy` user, has the server snapshot its live database
 with `scripts/backup-db.sh` (`VACUUM INTO`, no downtime), downloads that
 snapshot and puts it in place of the local `data_dev.db`. Over the same
 SSH connection it reads the production `PASSPORT_ENCRYPTION_KEY` from
-`/opt/mikono/deploy.env` and writes it, mode 600, into the gitignored
+`/opt/volunteers/deploy.env` and writes it, mode 600, into the gitignored
 `.env.dev.local`, which Symfony loads over the public dev key in
 `.env.dev`. Without it the copy is unusable on the volunteer screens:
 every passport number in it is sealed under the production key

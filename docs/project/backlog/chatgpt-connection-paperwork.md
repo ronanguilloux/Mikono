@@ -10,7 +10,7 @@ labels: [security, data, docs]
 
 ## Why
 
-Reading Mikono through ChatGPT sends volunteers' personal data, sensitive data
+Reading UCESCO Volunteers through ChatGPT sends volunteers' personal data, sensitive data
 included, to OpenAI outside Kenya. The maintainer reports that UCESCO agreed,
 but nothing on file shows who or when. The connection is built for ChatGPT
 Free, a consumer plan, and ADR 0034 rule 8 and s.42(2) require a written

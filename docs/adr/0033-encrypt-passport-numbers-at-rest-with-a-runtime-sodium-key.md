@@ -80,7 +80,7 @@ Losing it loses every stored passport number: nothing can decrypt them.
 a backup and its key stored together are a plaintext backup. The single
 exception is the production-to-dev sync of
 [ADR 0044](0044-allow-syncing-production-database-to-local-development.md):
-`make db_update` fetches the key over SSH from `/opt/mikono/deploy.env` and
+`make db_update` fetches the key over SSH from `/opt/volunteers/deploy.env` and
 writes it, mode 600, into the gitignored `.env.dev.local`, which Symfony
 loads over the public dev key, because a synced volunteer with a number is
 otherwise unreadable and its profile and edit pages fail. That laptop

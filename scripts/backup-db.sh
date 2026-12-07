@@ -8,7 +8,7 @@
 # live database through pdo_sqlite. It refuses to overwrite an existing
 # file, hence the timestamped name.
 #
-# Usage (from the deployment directory, e.g. /opt/mikono):
+# Usage (from the deployment directory, e.g. /opt/volunteers):
 #   scripts/backup-db.sh [destination-dir]
 #
 # Environment:
@@ -24,7 +24,7 @@ APP_ENV_NAME="${APP_ENV_NAME:-prod}"
 COMPOSE_FILES="${COMPOSE_FILES:---env-file deploy.env -f compose.yaml -f compose.prod.yaml}"
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-NAME="mikono-${APP_ENV_NAME}-${STAMP}.db"
+NAME="volunteers-${APP_ENV_NAME}-${STAMP}.db"
 SOURCE="/app/var/data/data_${APP_ENV_NAME}.db"
 IN_CONTAINER="/app/var/data/${NAME}"
 
@@ -62,7 +62,7 @@ compose exec -T php rm -f "${IN_CONTAINER}"
 # By name, not mtime: the UTC stamp sorts lexically, and a copy that
 # touches mtimes cannot change which files survive.
 if [ "${KEEP_COUNT}" -gt 0 ]; then
-    ls -1r "${DEST_DIR}"/mikono-"${APP_ENV_NAME}"-*.db | tail -n "+$((KEEP_COUNT + 1))" | xargs rm -f --
+    ls -1r "${DEST_DIR}"/volunteers-"${APP_ENV_NAME}"-*.db | tail -n "+$((KEEP_COUNT + 1))" | xargs rm -f --
 fi
 
 echo "OK: ${DEST_DIR}/${NAME}"

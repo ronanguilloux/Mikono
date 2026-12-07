@@ -3,7 +3,7 @@
 **Last updated:** 2026-10-04
 
 A self-contained brief to paste into an outside AI agent so it can suggest
-**new** Kenya-based providers for Mikono's production server. It restates
+**new** Kenya-based providers for UCESCO Volunteers' production server. It restates
 [`hosting-plan.md`](hosting-plan.md) §1–§5,
 [ADR 0035](../adr/0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md)
 and [ADR 0034](../adr/0034-comply-with-kenyas-data-protection-act-2019.md)
@@ -23,7 +23,7 @@ provider that fails a hard requirement.
 
 ## 1. What the app is
 
-Mikono is a small web app run by UCESCO, a Kenyan NGO, to track volunteers
+UCESCO Volunteers is a small web app run by UCESCO, a Kenyan NGO, to track volunteers
 at its projects in Kibera (Nairobi) and Mombasa. Every page needs a login.
 It handles volunteers, stays, projects, programs, activity logs, reports
 and CSV/XLSX exports. Pages are rendered on the server (Twig + Turbo);

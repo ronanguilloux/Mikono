@@ -1,7 +1,7 @@
-# Mikono and Kenya's Data Protection Act: compliance plan for UCESCO management
+# UCESCO Volunteers and Kenya's Data Protection Act: compliance plan for UCESCO management
 
 **Prepared:** 2 October 2026, hosting updated 4 October 2026 · **For:** UCESCO top management ·
-**Covers:** Mikono, the Volunteer Manager app, only
+**Covers:** UCESCO Volunteers, the Volunteer Manager app, only
 
 This is not legal advice. Have a Kenyan advocate or data protection
 practitioner check it before UCESCO relies on it. Most of all, they
@@ -11,19 +11,19 @@ should check where the data is held (§4) and the DPIA (§3).
 
 ## 1. Summary
 
-**What Mikono is.** Mikono is a web app that UCESCO staff use to track
+**What UCESCO Volunteers is.** UCESCO Volunteers is a web app that UCESCO staff use to track
 the volunteers who work at UCESCO's projects in Kibera and Mombasa. It
 records who each volunteer is, when they stay, and what they do.
 Volunteers never log in. Only UCESCO staff do.
 
-**Why UCESCO has to act.** Mikono holds personal data about people in
+**Why UCESCO has to act.** UCESCO Volunteers holds personal data about people in
 Kenya, so the Data Protection Act 2019 ("the Act") applies. UCESCO decides
 what the data is for, which makes UCESCO the **data controller**. The
 legal duties fall on UCESCO, not on the developer.
 
 **Why a DPIA is needed.** A Data Protection Impact Assessment (DPIA) is
 required before "high-risk" processing starts (s.31, Regulation 49).
-Mikono meets that test on one point:
+UCESCO Volunteers meets that test on one point:
 
 - **It holds sensitive personal data.** A volunteer's emergency contacts
   usually name their parents or spouse. The Act counts "family details"
@@ -48,7 +48,7 @@ server yet, so the clock can start cleanly now.
 
 Each week the DPIA submission slips moves go-live back by a week. The
 draft DPIA is ready for review:
-[`DPIA-Mikono-draft.md`](DPIA-Mikono-draft.md).
+[`DPIA-UCESCO-Volunteers-draft.md`](DPIA-UCESCO-Volunteers-draft.md).
 
 **Most of the technical work is done.** Every page needs a login.
 Passwords are hashed, traffic is encrypted, and passport numbers are
@@ -65,12 +65,12 @@ These six decisions block everything else. Take them by **16 October
 
 | # | Decision | Why it matters | Recommended answer |
 | --- | --- | --- | --- |
-| D1 | **Who owns data protection at UCESCO?** Name one person and give them an email address. | The privacy notice must give UCESCO's contact details (s.29(e)). A breach notice needs a contact point (s.43(5)(e)). The DPIA needs a signatory. | A senior staff member as "Data Protection Contact". A formal Data Protection Officer is optional for Mikono's scale (s.24). |
+| D1 | **Who owns data protection at UCESCO?** Name one person and give them an email address. | The privacy notice must give UCESCO's contact details (s.29(e)). A breach notice needs a contact point (s.43(5)(e)). The DPIA needs a signatory. | A senior staff member as "Data Protection Contact". A formal Data Protection Officer is optional for UCESCO Volunteers' scale (s.24). |
 | D2 | **Does UCESCO register with the ODPC?** | Acting as an unregistered controller when registration is required is an offence (s.19(7)). | Check the Registration Regulations 2021 against UCESCO's situation. The earlier checklist said charities must register at any size, for a KES 4,000 fee and a KES 2,000 renewal. That claim and those figures need confirming on [odpc.go.ke](https://www.odpc.go.ke). If registration is required, apply now: certificates last 24 months. |
 | D3 | **Where is the server?** | A server abroad is a cross-border transfer: written proof of safeguards for all data (s.48), plus **each volunteer's consent** for sensitive data (s.49(1)). A server in Kenya removes both. | **Decided on 4 October 2026: Kenya** ([ADR 0035](../../adr/0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md)). The provider must commit in writing to the Act and keep the data in Kenya. UCESCO is its customer. Still open: which provider ([choose-kenyan-production-host](../backlog/choose-kenyan-production-host.md)). |
 | D4 | **How long are a volunteer's records kept after their last stay?** | Data may be kept only as long as its purpose needs (s.39). The retention schedule must state a period (Reg. 19). | A fixed period, for example 2 years after the last stay. After that, the record is anonymised: activity counts stay, and the name and contact details go. |
-| D5 | **Do we keep emergency contacts at all, and in what form?** | This field alone makes Mikono "high-risk". The relatives must be told within 14 days that UCESCO holds their details (Reg. 6(3)). If a copy is ever processed outside Kenya, it also needs consent under s.49(1). | Keep it, but limited to one name and one phone number. |
-| D6 | **Go live early with a reduced app?** | Without emergency contacts, and with no other sensitive data, Mikono may meet none of the Reg. 49 high-risk criteria. If so, no DPIA is needed and go-live need not wait 60 days. | Ask counsel. If they agree, write down the screening (Guidance Note §9.A), go live without the emergency-contacts field, and switch it on once the DPIA is approved. |
+| D5 | **Do we keep emergency contacts at all, and in what form?** | This field alone makes UCESCO Volunteers "high-risk". The relatives must be told within 14 days that UCESCO holds their details (Reg. 6(3)). If a copy is ever processed outside Kenya, it also needs consent under s.49(1). | Keep it, but limited to one name and one phone number. |
+| D6 | **Go live early with a reduced app?** | Without emergency contacts, and with no other sensitive data, UCESCO Volunteers may meet none of the Reg. 49 high-risk criteria. If so, no DPIA is needed and go-live need not wait 60 days. | Ask counsel. If they agree, write down the screening (Guidance Note §9.A), go live without the emergency-contacts field, and switch it on once the DPIA is approved. |
 
 ---
 
@@ -94,7 +94,7 @@ to the backlog card that holds the detail.
 
 | ☐ | Action | Owner | Legal basis | Done when |
 | --- | --- | --- | --- | --- |
-| ☐ | Review [the draft DPIA](DPIA-Mikono-draft.md). Fill in the `[UCESCO to fill]` gaps: contact details, expected volunteer numbers, and the D1–D6 answers. | DPC + maintainer | s.31(2), Reg. 50 | No gaps left. |
+| ☐ | Review [the draft DPIA](DPIA-UCESCO-Volunteers-draft.md). Fill in the `[UCESCO to fill]` gaps: contact details, expected volunteer numbers, and the D1–D6 answers. | DPC + maintainer | s.31(2), Reg. 50 | No gaps left. |
 | ☐ | Approve the risk register and accept the residual risks. | UCESCO management | Guidance Note, Part 5 | Part 5 signed. |
 | ☐ | Record in the DPIA **where the data is held**: the provider, its Kenyan datacentre and its written commitment (§4). Write a transfer file only for anything that does leave Kenya. | DPC | s.48, Reg. 41(2) | DPIA Part 1 §5 filled in. A transfer file, if needed, filed with it. |
 | ☐ | **Submit the DPIA to the ODPC.** Keep the proof of submission. | DPC | s.31, Reg. 51–52 | Submission receipt dated. The 60 days start. |
@@ -103,23 +103,23 @@ to the backlog card that holds the detail.
 
 | ☐ | Action | Owner | Legal basis | Done when |
 | --- | --- | --- | --- | --- |
-| ☐ | Write and adopt a short **data protection policy**: what Mikono holds, why, how people use their rights, the retention schedule, where the data is held, and complaints. Publish it, for example on ucesco.org. | DPC | Reg. 23, Reg. 19(6) | Published. |
+| ☐ | Write and adopt a short **data protection policy**: what UCESCO Volunteers holds, why, how people use their rights, the retention schedule, where the data is held, and complaints. Publish it, for example on ucesco.org. | DPC | Reg. 23, Reg. 19(6) | Published. |
 | ☐ | Write the **privacy notice** for volunteers, in English and Kiswahili, covering all of s.29(a)–(h). It is handed over at onboarding, because volunteers never log in. | DPC + maintainer | s.29, Reg. 30 | Agreed text. See [volunteer-privacy-notice-and-consent](../backlog/volunteer-privacy-notice-and-consent.md). |
 | ☐ | **Only if sensitive data is processed outside Kenya** (for example an off-site backup abroad): build the **consent step**. Tell volunteers the risks, record the date, and make withdrawal easy: withdrawing empties the field. | DPC + maintainer | s.32, s.49(1), Reg. 4, Reg. 46 | Consent date on the volunteer record, and the field locked without it, or a dated note that nothing sensitive leaves Kenya. |
 | ☐ | Write a short note telling **emergency contacts** that UCESCO holds their name and number. The volunteer passes it on, or UCESCO sends it. Counsel to confirm which. | DPC | Reg. 6(3) | Note agreed, and the step added to onboarding. |
 | ☐ | Put the **rights procedure** in place: who answers, how identity is checked, the deadlines in §5, and the ODPC's DPG 1–5 forms. In the app: a one-volunteer export, anonymise, and restrict. | DPC + maintainer | s.26, s.34–40, Reg. 7–13 | Procedure written, app actions live. See [volunteer-data-subject-requests](../backlog/volunteer-data-subject-requests.md). |
 | ☐ | Put a time limit on every copy: volunteer records (D4), the server's access log, and the backups. | Maintainer | s.39, Reg. 19, Reg. 35 | Each store has a limit the code or the runbook enforces. See [personal-data-retention](../backlog/personal-data-retention.md). |
 | ☐ | Write the **breach runbook**: what counts, how to contain it, and who tells whom by when (§6). | Maintainer + DPC | s.43, Reg. 37–38 | A runbook section with a notification template. See [breach-response-runbook](../backlog/breach-response-runbook.md). |
-| ☐ | Make the app **refuse volunteers under 18**, so that no child's data enters Mikono. | Maintainer | s.33 | Validation live. See [refuse-minors-as-volunteers](../backlog/refuse-minors-as-volunteers.md). |
+| ☐ | Make the app **refuse volunteers under 18**, so that no child's data enters UCESCO Volunteers. | Maintainer | s.33 | Validation live. See [refuse-minors-as-volunteers](../backlog/refuse-minors-as-volunteers.md). |
 | ☐ | Set up an **encrypted off-site backup**, preferably also in Kenya, with the key held away from the server, and test a restore from it. | Maintainer | s.41(4)(d), Reg. 32(g) | Restore from the off-site copy drilled. See [off-site-encrypted-backups](../backlog/off-site-encrypted-backups.md). |
 | ☐ | **Destroy the temporary test server in France** and every copy of its test data. | Maintainer | s.39, s.41 | Server, disks, backups and DNS record deleted. See [decommission-uat-on-gandi](../backlog/decommission-uat-on-gandi.md). |
-| ☐ | **Brief the staff** who use Mikono. Never put health, religion or ethnicity in free-text fields. Delete exported files after use and never forward them on WhatsApp. Report anything odd. | DPC | s.42(4), Reg. 32 | Attendance list kept. |
+| ☐ | **Brief the staff** who use UCESCO Volunteers. Never put health, religion or ethnicity in free-text fields. Delete exported files after use and never forward them on WhatsApp. Report anything odd. | DPC | s.42(4), Reg. 32 | Attendance list kept. |
 
 ### Phase 3: launch gate (before real volunteer data goes in)
 
 Go live only when every box is ticked:
 
-- [ ] The ODPC registration is valid and declares Mikono's purposes (or
+- [ ] The ODPC registration is valid and declares UCESCO Volunteers' purposes (or
   D2 recorded that none is needed).
 - [ ] The DPIA was submitted at least 60 days ago, or the ODPC has
   answered, and its actions are done or scheduled.
@@ -132,7 +132,7 @@ Go live only when every box is ticked:
 - [ ] The breach runbook exists, and the Data Protection Contact knows
   the 72-hour rule.
 - [ ] The off-site backup works, and a restore has been tested.
-- [ ] The staff who use Mikono have been briefed.
+- [ ] The staff who use UCESCO Volunteers have been briefed.
 
 ### Phase 4: ongoing
 
@@ -149,7 +149,7 @@ Go live only when every box is ticked:
 
 ## 4. Where the data is held: in Kenya
 
-UCESCO has decided to keep Mikono's data in Kenya
+UCESCO has decided to keep UCESCO Volunteers' data in Kenya
 ([ADR 0035](../../adr/0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md)):
 
 1. **The production server is in Kenya.** It runs at a provider with a
@@ -174,7 +174,7 @@ UCESCO has decided to keep Mikono's data in Kenya
 4. **No localisation rule applies** (s.50, Reg. 26). The processing
    that must stay in Kenya covers civil registration, elections, public
    finance, protected systems, basic education and health care.
-   Volunteer management is none of these. Keeping Mikono's data in Kenya
+   Volunteer management is none of these. Keeping UCESCO Volunteers' data in Kenya
    is UCESCO's choice, made to simplify compliance, not a legal
    obligation.
 
@@ -216,7 +216,7 @@ The forms are in the First Schedule of
 Some breaches are always notifiable. One is a leak of a staff member's
 **login identifier together with their password** (Reg. 37(1)(b)).
 Another is a leak of a name with the categories in the Second Schedule.
-Mikono holds none of those categories today. For any other breach, the
+UCESCO Volunteers holds none of those categories today. For any other breach, the
 test is a "real risk of harm" (s.43). **When in doubt, notify.** Keep a
 record of every incident, including those not notified (s.43). The
 ODPC notification content is listed in Reg. 38. The runbook will hold a
@@ -227,7 +227,7 @@ template.
 ## 7. What is already in place
 
 Most of the technical protections the Act asks for (s.41, Reg. 32) are
-already built into Mikono:
+already built into UCESCO Volunteers:
 
 - Every page requires a login. The admin screens require an admin role.
 - Passwords are stored only as hashes, and repeated login attempts are
@@ -258,7 +258,7 @@ The rules behind these protections are recorded in
   offence with no specific penalty, a fine of up to KES 3 million, up to
   10 years' imprisonment, or both (s.73). Using personal data for
   marketing without consent carries up to KES 20,000 or 6 months (Reg.
-  15(4)). Mikono does no marketing.
+  15(4)). UCESCO Volunteers does no marketing.
 - **Trust:** volunteers and their families give UCESCO their details,
   and a leak would harm UCESCO's standing with partners.
 

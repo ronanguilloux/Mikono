@@ -1,6 +1,6 @@
 # See ADR 0050.
 api_platform:
-    title: Mikono API
+    title: UCESCO Volunteers API
     version: 1.0.0
     formats:
         jsonld: ['application/ld+json']

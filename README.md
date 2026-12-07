@@ -1,4 +1,4 @@
-# Mikono
+# UCESCO Volunteers
 
 UCESCO Volunteer Manager (VM) — a Symfony 8.1 web app so UCESCO's
 Volunteer Manager can track volunteers working at UCESCO's projects in
@@ -118,10 +118,10 @@ fixture data unless that data is meant to be read this way.
    client.
 
    ```bash
-   claude mcp add --transport http --client-id claude --callback-port 8765 mikono https://localhost/mcp
+   claude mcp add --transport http --client-id claude --callback-port 8765 ucesco-volunteers https://localhost/mcp
    ```
 
-3. Start a new Claude Code session and run `/mcp`, then authenticate `mikono`.
+3. Start a new Claude Code session and run `/mcp`, then authenticate `ucesco-volunteers`.
    Sign in with an admin account in the browser and click **Allow**.
 
 4. Try a few questions:
@@ -134,7 +134,7 @@ fixture data unless that data is meant to be read this way.
 5. Open `https://localhost/admin/usage`: the **API access** table should list those
    reads as "AI assistant (MCP)".
 
-When you're done, run `claude mcp remove mikono`.
+When you're done, run `claude mcp remove ucesco-volunteers`.
 
 If Claude Code rejects the local certificate, start it with:
 

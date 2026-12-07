@@ -2,7 +2,7 @@
 mcp:
     servers:
         default:
-            name: mikono
+            name: ucesco-volunteers
             version: 1.0.0
             registry: ['App\Mcp\']
             http:

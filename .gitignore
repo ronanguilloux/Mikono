@@ -72,3 +72,5 @@
 
 ###> Legal docs ###
 /docs/legal/
+# Database snapshots from scripts/backup-db.sh: personal data, never in this public repo.
+/backups/

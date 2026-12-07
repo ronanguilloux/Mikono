@@ -8,7 +8,7 @@ use App\Entity\ApiAccess;
 use App\Entity\User;
 use App\Export\ListExport;
 use App\Form\UserFormType;
-use App\Mcp\MikonoTools;
+use App\Mcp\McpTools;
 use App\Pagination\ListPaginator;
 use App\Repository\ApiAccessRepository;
 use App\Repository\UserRepository;
@@ -151,11 +151,11 @@ final class UserController extends AbstractController
     /** @return array{cells: array{at: string, assistant: string, read: string}, links: array<string, string>} */
     private function mcpReadRow(ApiAccess $access): array
     {
-        $isRecord = 1 === preg_match('#^/api/([a-z_]+)/(\d+)#', $access->getPath(), $match) && isset(MikonoTools::SCREENS[$match[1]]);
+        $isRecord = 1 === preg_match('#^/api/([a-z_]+)/(\d+)#', $access->getPath(), $match) && isset(McpTools::SCREENS[$match[1]]);
 
         return [
             'cells' => ['at' => $access->getOccurredAt()->format('j M Y, H:i'), 'assistant' => $access->getAssistant(), 'read' => substr($access->getPath(), 5)],
-            'links' => $isRecord ? ['read' => $this->generateUrl(MikonoTools::SCREENS[$match[1]], ['id' => (int) $match[2]])] : [],
+            'links' => $isRecord ? ['read' => $this->generateUrl(McpTools::SCREENS[$match[1]], ['id' => (int) $match[2]])] : [],
         ];
     }
 

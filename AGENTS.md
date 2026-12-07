@@ -1,4 +1,4 @@
-# Mikono
+# UCESCO Volunteers
 
 UCESCO Volunteer Manager (VM) — a Symfony 8.1 web app so UCESCO's
 Volunteer Manager can track volunteers working at UCESCO's projects in
@@ -145,7 +145,7 @@ implements it.
   shared one, or API Platform embeds whole related records. `api:ref` is the
   one label a relation shows. MCP tools in `src/Mcp/` are sub-requests into
   `/api`, so anything exposed is exposed in one place. A new report goes in
-  `ApiController::report()`, `MikonoTools::REPORT_SCREENS` and the
+  `ApiController::report()`, `McpTools::REPORT_SCREENS` and the
   `get_report` description; an entity new
   to a report goes in `plain()`, or it comes out empty. Every read writes an
   `api_access` row: the path, never the query string, because a search term
@@ -606,7 +606,7 @@ in [`deployment-plan.md`](docs/project/deployment-plan.md)):
   `docker compose -f compose.yaml -f compose.prod.yaml …`. A bare
   `docker compose up -d` loads `compose.override.yaml` and runs production
   in `APP_ENV=dev` with Xdebug and a bind mount.
-- **SSH as `deploy` for anything in `/opt/mikono`, never as `debian`.**
+- **SSH as `deploy` for anything in `/opt/volunteers`, never as `debian`.**
   `debian` is the host admin login (`apt`, `cron`, `sudo`) and owns nothing
   there; `deploy` owns the checkout and is in the `docker` group. As
   `debian` a deploy fails on git's "dubious ownership" and, but for the

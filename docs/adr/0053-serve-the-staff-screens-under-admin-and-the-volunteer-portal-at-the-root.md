@@ -8,7 +8,7 @@ Accepted
 
 ## Context
 
-Mikono serves two audiences from one domain: UCESCO's staff, who run the
+UCESCO Volunteers serves two audiences from one domain: UCESCO's staff, who run the
 Volunteer Manager (VM) screens, and volunteers, who sign up and keep their
 own profile through the portal
 ([ADR 0052](0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md)).
@@ -38,7 +38,7 @@ The forces:
 - **The portal launch depends on two open cards.** The privacy notice and
   sensitive-data consent texts are drafts until UCESCO agrees them
   ([`volunteer-privacy-notice-and-consent`](../project/backlog/volunteer-privacy-notice-and-consent.md)),
-  and Mikono sends no email, so there is no password reset
+  and UCESCO Volunteers sends no email, so there is no password reset
   ([`volunteer-password-reset-and-email`](../project/backlog/volunteer-password-reset-and-email.md)).
 
 ## Decision

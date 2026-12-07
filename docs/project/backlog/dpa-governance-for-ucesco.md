@@ -11,7 +11,7 @@ epic: production-readiness
 
 ## Why
 
-UCESCO is the data controller for everything Mikono holds. Under
+UCESCO is the data controller for everything UCESCO Volunteers holds. Under
 [ADR 0034](../../adr/0034-comply-with-kenyas-data-protection-act-2019.md) rule 11, a handful of the Act's duties are UCESCO's to
 meet, and no code change meets them. Without them, UCESCO could be
 running a registrable processing operation unregistered, which is an

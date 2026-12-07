@@ -12,14 +12,14 @@ git push
 gh run list --workflow=build-image.yml --limit 1
 
 # 3. deploy - always use deploy@
-ssh deploy@volunteers.ucesco.org 'cd /opt/mikono && ./scripts/deploy.sh'
+ssh deploy@volunteers.ucesco.org 'cd /opt/volunteers && ./scripts/deploy.sh'
 
 # 4. Upsert an admin user
-ssh deploy@volunteers.ucesco.org 'cd /opt/mikono && docker compose --env-file deploy.env -f compose.yaml -f compose.prod.yaml exec php bin/console app:user:create  --email=me@domain.org --full-name="My Full Name" --admin --password=XXXYYYZZZ'
+ssh deploy@volunteers.ucesco.org 'cd /opt/volunteers && docker compose --env-file deploy.env -f compose.yaml -f compose.prod.yaml exec php bin/console app:user:create  --email=me@domain.org --full-name="My Full Name" --admin --password=XXXYYYZZZ'
 
 ```
 
-The runbook for getting Mikono onto a server and keeping it there. A
+The runbook for getting UCESCO Volunteers onto a server and keeping it there. A
 living document, edited in place. What the server itself must provide —
 sizing, ports, where in the world it should sit — is in
 [`hosting-plan.md`](hosting-plan.md). The decision behind this shape is
@@ -56,10 +56,10 @@ Guard against typing it wrong by putting this in the deploy user's
 `~/.bashrc` on the server:
 
 ```bash
-alias mikono='docker compose --env-file /opt/mikono/deploy.env -f compose.yaml -f compose.prod.yaml'
+alias volunteers='docker compose --env-file /opt/volunteers/deploy.env -f compose.yaml -f compose.prod.yaml'
 ```
 
-Every command below is written out in full; `mikono …` is the short form.
+Every command below is written out in full; `volunteers …` is the short form.
 
 The `export COMPOSE="docker compose …"` / `$COMPOSE …` shorthand used
 from §5 onward is a **bash** idiom — it depends on word splitting of an
@@ -113,7 +113,7 @@ cat /home/deploy/.ssh/authorized_keys
 #    so the sed appears to work and changes nothing. Use a drop-in that
 #    sorts ahead of it, then assert the effective config rather than
 #    trusting the edit.
-cat > /etc/ssh/sshd_config.d/01-mikono.conf <<'SSHD'
+cat > /etc/ssh/sshd_config.d/01-volunteers.conf <<'SSHD'
 PasswordAuthentication no
 PermitRootLogin prohibit-password
 SSHD
@@ -186,7 +186,7 @@ echo '/swapfile none swap sw 0 0' >> /etc/fstab
 free -m                            # confirm Swap is no longer 0
 
 # 8. The deployment directory
-mkdir -p /opt/mikono && chown deploy:deploy /opt/mikono
+mkdir -p /opt/volunteers && chown deploy:deploy /opt/volunteers
 ```
 
 Before moving on, confirm the two things this bootstrap assumes and
@@ -197,19 +197,19 @@ Before moving on, confirm the two things this bootstrap assumes and
 Then, as `deploy`:
 
 ```bash
-git clone https://github.com/ronanguilloux/Mikono.git /opt/mikono
-cd /opt/mikono
+git clone https://github.com/ronanguilloux/Mikono.git /opt/volunteers
+cd /opt/volunteers
 ```
 
 ## 4. Configuration and secrets
 
-Create `/opt/mikono/deploy.env`, readable only by the deploy user. This
+Create `/opt/volunteers/deploy.env`, readable only by the deploy user. This
 is what `--env-file` feeds to Compose for variable substitution; it is
 **not** the application's `.env`.
 
 ```bash
 umask 077
-cat > /opt/mikono/deploy.env <<ENV
+cat > /opt/volunteers/deploy.env <<ENV
 SERVER_NAME=vm.example.org
 APP_SECRET=$(openssl rand -hex 16)
 PASSPORT_ENCRYPTION_KEY=$(openssl rand -base64 32)
@@ -219,7 +219,7 @@ IMAGE_TAG=latest
 ADMIN_EMAIL=you@example.org
 ADMIN_FULL_NAME=Your Name
 ENV
-chmod 600 /opt/mikono/deploy.env
+chmod 600 /opt/volunteers/deploy.env
 ```
 
 The `ADMIN_*` pair is read by
@@ -269,7 +269,7 @@ is missing a value"*. That check exists because a blank key once deployed
 once, as `deploy`, then deploy as usual:
 
 ```bash
-cd /opt/mikono && umask 077
+cd /opt/volunteers && umask 077
 grep -q '^PASSPORT_ENCRYPTION_KEY=.' deploy.env \
   || echo "PASSPORT_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> deploy.env
 ```
@@ -285,7 +285,7 @@ number unreadable.
 or `pull`/`up` stops on the missing variable. Add them once, as `deploy`:
 
 ```bash
-cd /opt/mikono && umask 077
+cd /opt/volunteers && umask 077
 grep -q '^OAUTH_PRIVATE_KEY=.' deploy.env || {
   openssl genrsa -out oauth.pem 2048
   echo "OAUTH_PRIVATE_KEY=$(base64 -w0 oauth.pem)" >> deploy.env
@@ -318,12 +318,12 @@ token to its user, after which Disconnect can't reach that token
 Install it the same idempotent way as the backup entry in §7:
 
 ```bash
-crontab -l 2>/dev/null | grep -v -e clear-expired-tokens -e app:oauth:prune -e 'deleting expired OAuth tokens' > /tmp/mikono.cron
-cat >> /tmp/mikono.cron <<'CRON'
+crontab -l 2>/dev/null | grep -v -e clear-expired-tokens -e app:oauth:prune -e 'deleting expired OAuth tokens' > /tmp/volunteers.cron
+cat >> /tmp/volunteers.cron <<'CRON'
 # Daily at 03:15 Africa/Nairobi, deleting expired OAuth tokens (ADR 0034 rule 6)
-15 3 * * * cd /opt/mikono && docker compose --env-file deploy.env -f compose.yaml -f compose.prod.yaml exec -T php bin/console app:oauth:prune
+15 3 * * * cd /opt/volunteers && docker compose --env-file deploy.env -f compose.yaml -f compose.prod.yaml exec -T php bin/console app:oauth:prune
 CRON
-crontab /tmp/mikono.cron && rm /tmp/mikono.cron && crontab -l
+crontab /tmp/volunteers.cron && rm /tmp/volunteers.cron && crontab -l
 ```
 
 ## 5. First deployment
@@ -334,7 +334,7 @@ drill in §7, whose volume-name and ownership steps have never been
 observed to be correct.
 
 ```bash
-cd /opt/mikono
+cd /opt/volunteers
 export COMPOSE="docker compose --env-file deploy.env -f compose.yaml -f compose.prod.yaml"
 
 $COMPOSE pull
@@ -345,6 +345,11 @@ $COMPOSE logs php | head -40   # confirm migrations ran, no stack traces
 
 The entrypoint applies migrations `--all-or-nothing` on start, so the
 database is created and up to date by the time the healthcheck passes.
+
+`scripts/deploy.sh` refuses to run when the `volunteers_db_data` volume
+doesn't exist, so a renamed compose project can never start on an empty
+database. On a new server, run its first deploy as
+`FIRST_DEPLOY=yes ./scripts/deploy.sh`.
 
 Create the Volunteer Manager's account — there is no self-registration
 and no password-reset email:
@@ -389,7 +394,7 @@ gh run list --workflow=build-image.yml --limit 1
 **3. Deploy** — one command from the workstation, no session needed:
 
 ```bash
-ssh deploy@<server> 'cd /opt/mikono && ./scripts/deploy.sh'
+ssh deploy@<server> 'cd /opt/volunteers && ./scripts/deploy.sh'
 ```
 
 Migrations run themselves at container start, and Tailwind is already
@@ -397,7 +402,7 @@ built into the image by CI. Nothing else to do.
 
 **`deploy@`, not `debian@`.** `debian` is the Gandi image's login from §3
 and it is *only* for host-level administration — `apt`, `cron`, the
-timezone, `sudo`. It owns nothing in `/opt/mikono` and is not in the
+timezone, `sudo`. It owns nothing in `/opt/volunteers` and is not in the
 `docker` group, so a deploy run as `debian` fails twice over and says so
 badly: `git pull` refuses with *"dubious ownership"*, and `docker
 compose` is unreachable in a way the `PREVIOUS` lookup swallows, so the
@@ -490,7 +495,7 @@ Then as `deploy`:
 # The backups directory must exist BEFORE the first run: cron opens the
 # `>> …/backup.log` redirect itself, and it does so before the script
 # that would have created the directory ever starts.
-mkdir -p /opt/mikono/backups
+mkdir -p /opt/volunteers/backups
 ```
 
 Install the entry without opening an editor — `crontab -e` starts `$EDITOR`
@@ -498,12 +503,12 @@ and the lines go *inside it*, which is easy to get wrong when pasting.
 This form is idempotent, so it is safe to re-run:
 
 ```bash
-crontab -l 2>/dev/null | grep -v backup-db.sh > /tmp/mikono.cron
-cat >> /tmp/mikono.cron <<'CRON'
+crontab -l 2>/dev/null | grep -v backup-db.sh > /tmp/volunteers.cron
+cat >> /tmp/volunteers.cron <<'CRON'
 # Daily at 02:15 Africa/Nairobi, keeping the newest 5 locally
-15 2 * * * cd /opt/mikono && COMPOSE_FILES="--env-file deploy.env -f compose.yaml -f compose.prod.yaml" scripts/backup-db.sh /opt/mikono/backups >> /opt/mikono/backups/backup.log 2>&1
+15 2 * * * cd /opt/volunteers && COMPOSE_FILES="--env-file deploy.env -f compose.yaml -f compose.prod.yaml" scripts/backup-db.sh /opt/volunteers/backups >> /opt/volunteers/backups/backup.log 2>&1
 CRON
-crontab /tmp/mikono.cron && rm /tmp/mikono.cron && crontab -l
+crontab /tmp/volunteers.cron && rm /tmp/volunteers.cron && crontab -l
 ```
 
 `crontab -e -u deploy` is not the command to use here: `-u` is for
@@ -551,7 +556,7 @@ $COMPOSE down
 #    — the image entrypoint runs `dbal:run-sql` and fails outside compose.
 IMG=$(docker compose --env-file deploy.env -f compose.yaml -f compose.prod.yaml \
         images -q php | head -1)
-docker run --rm -v mikono_db_data:/data -v "$PWD/backups:/backups" \
+docker run --rm -v volunteers_db_data:/data -v "$PWD/backups:/backups" \
     --entrypoint sh "$IMG" -c '
         cp /backups/<chosen-backup>.db /data/data_prod.db
         # A clean `down` leaves no sidecars, but a crashed container can
@@ -718,9 +723,9 @@ the production box are still run on a throwaway hostname.
 
 **Use a separate Compose project name.** The volumes in
 [`compose.yaml`](../../compose.yaml) are declared unqualified, so Compose
-prefixes them with the project name — which defaults to the directory,
-`mikono`. Run this without `-p` and the production container attaches to
-the **dev** `mikono_db_data` volume, and the restore drill in §7 then
+prefixes them with the project name, which `compose.yaml` pins to
+`volunteers`. Run this without `-p` and the production container attaches to
+the **dev** `volunteers_db_data` volume, and the restore drill in §7 then
 overwrites the development database. Stop the dev stack first, too, or
 ports 80/443 collide.
 
@@ -745,7 +750,7 @@ IMAGE_TAG=latest
 ENV
 
 dryrun() {
-    docker compose -p mikono-dryrun --env-file deploy.env.dryrun \
+    docker compose -p volunteers-dryrun --env-file deploy.env.dryrun \
         -f compose.yaml -f compose.prod.yaml "$@"
 }
 
@@ -788,7 +793,7 @@ its network, reaching it by service name over plain HTTP (`compose.yaml`
 gives Caddy a `php:80` site for exactly this):
 
 ```bash
-docker run --rm --network mikono-dryrun_default \
+docker run --rm --network volunteers-dryrun_default \
     -v "$PWD":/app -w /app --entrypoint php app-php-dev \
     scripts/panther-screenshot.php --base-url=http://php \
     --login --email=dryrun@example.org --password=<the-one-you-set> \
@@ -799,7 +804,7 @@ The bind mount puts the screenshot straight on the host under
 `var/screenshots/`, no `docker compose cp` needed.
 
 Now run the §7 restore drill against this stack, substituting
-`mikono-dryrun_db_data` for the volume name. That is the point of the
+`volunteers-dryrun_db_data` for the volume name. That is the point of the
 exercise. A restore is only proved if something is *lost*: back up, then
 make a change (a second `app:user:create` is enough), then restore and
 confirm the change is gone. Then tear it down completely:
@@ -821,7 +826,7 @@ anonymous, so the package is genuinely public; seven migrations applied
 to an empty `db_data` volume and the container reported healthy on first
 boot; the image really does contain a built Tailwind bundle (~27 KB of
 CSS, served 200); `app:user:create` works in the production image; the
-`-p` guard kept the dev `mikono_db_data` volume untouched; and the whole
+`-p` guard kept the dev `volunteers_db_data` volume untouched; and the whole
 §7 restore drill — volume name, `chown 33:0`, restart — worked exactly as
 written, with the post-backup user correctly absent afterwards and the
 entrypoint reporting *"Already at the latest version"* rather than
@@ -843,7 +848,7 @@ it is confirmed or understood. Write that date and time down first.
 ### What counts
 
 A breach under s.43(1) is personal data accessed or acquired by an
-unauthorised person, with a real risk of harm. For Mikono, that means:
+unauthorised person, with a real risk of harm. For UCESCO Volunteers, that means:
 
 - a lost or stolen laptop or phone holding a CSV/`.xlsx` export
   (ADR 0029), or a copy of the database;
@@ -859,7 +864,7 @@ If you're unsure, treat it as a breach: the notices can be phased
 
 ### Contain
 
-As `deploy`, in `/opt/mikono`, with `$COMPOSE` set as in §5:
+As `deploy`, in `/opt/volunteers`, with `$COMPOSE` set as in §5:
 
 1. **Rotate `APP_SECRET`.** Put a fresh `openssl rand -hex 16` into
    `deploy.env`, then save it in the password manager.
@@ -924,7 +929,7 @@ maintainer (and the Kenyan hosting provider) are processors and tell UCESCO.
 for the Commissioner and, reworded plainly, for volunteers.
 
 ```text
-Subject: Personal data breach notification - UCESCO (Mikono volunteer records)
+Subject: Personal data breach notification - UCESCO (UCESCO Volunteers volunteer records)
 
 Date/time UCESCO became aware: <YYYY-MM-DD HH:MM EAT>
 Date/time of the breach, if known: <…>

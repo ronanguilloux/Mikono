@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Roll the production deployment forward. Run from the deployment
-# directory on the server (e.g. /opt/mikono), as the deploy user:
+# directory on the server (e.g. /opt/volunteers), as the deploy user:
 #
 #   scripts/deploy.sh              # deploy whatever IMAGE_TAG points at
 #   IMAGE_TAG=abc1234 scripts/deploy.sh
@@ -60,6 +60,22 @@ fi
 # 2. Compose files only — the app itself ships as an image.
 echo "==> Updating the checkout"
 git pull --ff-only
+
+# 3. Never start on an empty database. Compose names the volumes after the
+#    project (`name:` in compose.yaml), so a renamed project would get a
+#    new, empty db_data and the entrypoint would migrate it into a blank
+#    app, while the real data sat unused in the old volume. Checked after
+#    the pull, since the pull is what can change the name. Only a new
+#    server's first deploy may create the volume.
+PROJECT="$(compose config 2>/dev/null | sed -n 's/^name: //p' | head -1)"
+if ! docker volume inspect "${PROJECT}_db_data" >/dev/null 2>&1 && [ "${FIRST_DEPLOY:-}" != "yes" ]; then
+    echo "REFUSING: no '${PROJECT}_db_data' volume, so this would start on an EMPTY database." >&2
+    echo "Database volumes on this host:" >&2
+    docker volume ls -q --filter name=db_data >&2
+    echo "Copy the data into '${PROJECT}_db_data' first, or, on a new server," >&2
+    echo "re-run with FIRST_DEPLOY=yes." >&2
+    exit 1
+fi
 
 echo "==> Pulling ${IMAGE_TAG:-the configured tag}"
 compose pull
@@ -132,7 +148,7 @@ compose images php
 # verdict answers the 2026-10-18 failure: is there room for the next image
 # (~700MB, pulled before the old one is pruned) and the next backup? The
 # history lives outside the checkout, one line per deploy, for the trend.
-DISK_HISTORY="${DISK_HISTORY:-${HOME}/mikono-disk-history.tsv}"
+DISK_HISTORY="${DISK_HISTORY:-${HOME}/volunteers-disk-history.tsv}"
 DISK_MARGIN_MB=200
 IMAGE_MB=700
 
@@ -145,7 +161,7 @@ disk_report() {
     used_pct="$(df --output=pcent / | tail -1 | tr -dc '0-9')"
 
     # By name, as backup-db.sh does: the UTC stamp sorts lexically.
-    latest="$(ls -1 backups/mikono-prod-*.db 2>/dev/null | tail -1)"
+    latest="$(ls -1 backups/volunteers-prod-*.db 2>/dev/null | tail -1)"
     backup_mb=0
     [ -n "${latest}" ] && backup_mb="$(du -m "${latest}" | cut -f1)"
     backups_mb="$(du -sm backups 2>/dev/null | cut -f1)"
@@ -163,7 +179,7 @@ disk_report() {
     echo "==> Disk: ${verdict}, $(gigabytes "${free_mb}") free (${used_pct}% used), next deploy needs ~$(gigabytes "${need_mb}")"
 
     if [ -n "${latest}" ]; then
-        echo "Latest backup: $(((($(date +%s) - $(stat -c '%Y' "${latest}")) / 60))) min ago, ${backup_mb}M, $(ls -1 backups/mikono-prod-*.db | wc -l) kept"
+        echo "Latest backup: $(((($(date +%s) - $(stat -c '%Y' "${latest}")) / 60))) min ago, ${backup_mb}M, $(ls -1 backups/volunteers-prod-*.db | wc -l) kept"
     else
         echo "Latest backup: NONE in backups/"
     fi

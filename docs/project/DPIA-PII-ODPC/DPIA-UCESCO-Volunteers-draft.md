@@ -1,4 +1,4 @@
-# Data Protection Impact Assessment: Mikono (UCESCO Volunteer Manager)
+# Data Protection Impact Assessment: UCESCO Volunteers (UCESCO Volunteer Manager)
 
 **Status:** DRAFT for UCESCO review, 2 October 2026; hosting updated 4
 October 2026. Not yet submitted.
@@ -30,7 +30,7 @@ This is not legal advice. Have it reviewed before submission.
 
 ### 1. Project name
 
-Mikono, the UCESCO Volunteer Manager.
+UCESCO Volunteers, the UCESCO Volunteer Manager.
 
 ### 2. Need for a DPIA
 
@@ -55,7 +55,7 @@ The processing does **not** involve:
 ### 3. Project outline
 
 UCESCO hosts international and local volunteers at its community
-projects in Kibera (Nairobi) and Mombasa. Mikono replaces the WhatsApp
+projects in Kibera (Nairobi) and Mombasa. UCESCO Volunteers replaces the WhatsApp
 messages and spreadsheets that the Volunteer Manager used to track:
 
 - who each volunteer is and how to reach them in an emergency;
@@ -99,7 +99,7 @@ organisation, and the consent design takes this into account (Part 2).
 | Step | Response |
 | --- | --- |
 | a) Where the data comes from | From the volunteer, at onboarding with UCESCO staff (s.28(1)). Emergency contacts come indirectly, through the volunteer (s.28(2)(f)), and the contacts are told within 14 days (Reg. 6(3)). Activities are recorded by staff. |
-| b) How it is collected | UCESCO staff type it into Mikono through a web browser, over HTTPS, after logging in. Volunteers never log in. |
+| b) How it is collected | UCESCO staff type it into UCESCO Volunteers through a web browser, over HTTPS, after logging in. Volunteers never log in. |
 | c) How much data | About `[UCESCO to fill: N]` volunteers a year, each with one profile, a few stays and a few dozen activity rows. About `[UCESCO to fill: N]` staff accounts. |
 | d) Where it is stored | One SQLite database on a virtual private server in a datacentre in Kenya `[to fill: provider and facility]`. The provider commits in writing to the Act and to keeping the data in Kenya. A local backup is kept on the same server. An encrypted off-site backup goes to a destination named in its own decision, preferably in Kenya, and the destination never holds the decryption key. |
 | e) How long it is stored | Volunteer records: `[UCESCO to fill: D4, e.g. 2 years]` after the last stay, then anonymised. Activity counts are kept for statistics, with no identity (s.39(1)(d)). Sign-in attempts: 90 days. Sessions: 8 hours idle. Local backups: the newest 5 (about 5 days). Off-site backups: `[to fill]`. Access log: `[to fill: time limit]`. |
@@ -108,13 +108,13 @@ organisation, and the consent design takes this into account (Part 2).
 | h) Number of people affected | `[UCESCO to fill: volunteers + their emergency contacts + staff]` |
 
 **Flow:** onboarding conversation → privacy notice given (and the date
-recorded) → staff enter the data in Mikono →
+recorded) → staff enter the data in UCESCO Volunteers →
 daily use (rosters, activities, reports, exports) → end of the last
 stay → retention period → anonymisation → backups age out.
 
 ### 6. Compliance with the data protection principles (s.25)
 
-| Principle | How Mikono complies |
+| Principle | How UCESCO Volunteers complies |
 | --- | --- |
 | Lawfulness, fairness, transparency | One lawful basis per purpose (Part 2, Q1). A written privacy notice in English and Kiswahili is given before collection (s.29). No hidden processing. |
 | Purpose limitation | Used only to manage volunteer placements and report on volunteer work. A new purpose needs a review of this DPIA. |
@@ -131,7 +131,7 @@ stay → retention period → anonymisation → backups age out.
 | Question | Response |
 | --- | --- |
 | **1. Lawful basis** (s.30, one per purpose, Reg. 5) | **Volunteer profile, stays and activities:** performance of the volunteering arrangement between UCESCO and the volunteer (s.30(1)(b)(i)) `[counsel to confirm; the alternative is legitimate interests]`. **Emergency contacts:** vital interests of the volunteer (s.45(c), sensitive data). With the data held in Kenya, no s.49(1) consent is needed for processing abroad. **Passport number:** `[UCESCO to fill: the purpose, e.g. airport pickup or registration with authorities; drop the field if no purpose holds]`. **Staff accounts and sign-ins:** UCESCO's legitimate interest in securing the app. |
-| **2. How consent is obtained** | No purpose relies on consent while the data stays in Kenya. If sensitive data is ever processed abroad (for example an off-site backup), consent is collected at onboarding, in person, on a written form. The volunteer is told the risks (Reg. 46(1)(b)) and that consent can be withdrawn at any time. The date is recorded in Mikono. Refusing has no effect on the placement (Reg. 4(4)(c)). |
+| **2. How consent is obtained** | No purpose relies on consent while the data stays in Kenya. If sensitive data is ever processed abroad (for example an off-site backup), consent is collected at onboarding, in person, on a written form. The volunteer is told the risks (Reg. 46(1)(b)) and that consent can be withdrawn at any time. The date is recorded in UCESCO Volunteers. Refusing has no effect on the placement (Reg. 4(4)(c)). |
 | **3. Does the processing achieve the purpose?** | Yes. It gives one reliable record of who is where and doing what, which UCESCO needs for volunteer safety, daily rosters and partner reporting. |
 | **4. Is there another way?** | Paper or WhatsApp: less secure, with no access control and no retention. Hosting abroad (France or South Africa) was considered and rejected: it is a transfer needing proof of safeguards (s.48) and consent for sensitive data (s.49(1)). Production is hosted in Kenya instead ([ADR 0035](../../adr/0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md)). |
 | **5. Data quality and minimisation** | Optional fields. Validation on email, country and URL formats. Dates of birth under 18 are refused. One emergency contact only. Help text on free-text fields. |
@@ -168,7 +168,7 @@ stay → retention period → anonymisation → backups age out.
 **Score = Impact + Likelihood**, each from 1 to 5, as in the Third
 Schedule. Scores of 7 and above are high.
 
-**Name of data controller / project:** UCESCO, Mikono. **Risk register
+**Name of data controller / project:** UCESCO, UCESCO Volunteers. **Risk register
 owner:** `[UCESCO to fill: Data Protection Contact]`.
 
 | ID | Risk description | Consequence | Owner | Current controls | I | L | Score | Further actions (owner) |

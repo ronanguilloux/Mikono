@@ -12,12 +12,12 @@ labels: [data, security]
 
 Some UCESCO volunteers are under 18. Processing a child's data needs a
 parent's or guardian's consent, age verification, and care for the
-child's best interests (s.33(1), (2)). Today Mikono has none of these,
+child's best interests (s.33(1), (2)). Today UCESCO Volunteers has none of these,
 yet nothing stops a minor being recorded: `Volunteer::$dateOfBirth` only
 has to be in the past. Refusing minors outright was the earlier plan, but
 it no longer fits the facts.
 [ADR 0034](../../adr/0034-comply-with-kenyas-data-protection-act-2019.md)
-rule 10 ("Mikono does not record children as volunteers") is wrong as it
+rule 10 ("UCESCO Volunteers does not record children as volunteers") is wrong as it
 stands.
 
 ## Done when

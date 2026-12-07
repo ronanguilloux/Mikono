@@ -19,7 +19,7 @@ volunteers' data.
 An ADR under
 [ADR 0034](../../adr/0034-comply-with-kenyas-data-protection-act-2019.md) rule 8
 names the vendor, its contract terms and its transfer basis, with UCESCO's
-agreement. Then Mikono gets what that vendor needs, the vendor's page gets its
+agreement. Then UCESCO Volunteers gets what that vendor needs, the vendor's page gets its
 steps, and `app:oauth:prune` and Disconnect are checked against it.
 
 ## Notes & links
@@ -41,6 +41,6 @@ steps, and `app:oauth:prune` and Disconnect are checked against it.
   not checked.
 - **If the region opens:** Google's redirect URI isn't documented, in the help
   page or the app. Read it from the access log on the first `/authorize`. A public
-  Mikono client ignores any secret it's sent, so the secret field isn't a blocker.
+  UCESCO Volunteers client ignores any secret it's sent, so the secret field isn't a blocker.
 - The bundle's client id column is 32 characters, so a CIMD URL doesn't fit
   without a custom client class.

@@ -1,3 +1,7 @@
+# Pinned: the project name otherwise comes from the checkout folder, and a
+# renamed folder loses the existing containers and volumes (mikono_db_data… before 2026-12-07).
+name: volunteers
+
 ---
 services:
   php:
