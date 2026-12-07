@@ -11,7 +11,8 @@ namespace App\Portal;
  * dropped connection or an upload error loses one page at most (ADR 0052).
  *
  * Only these fields are ever editable by a volunteer. UCESCO's own fields
- * (notes, supervisor, GDrive folder, legacy record) belong to no step, so
+ * (notes, supervisor, GDrive folder, legacy record, passport number and
+ * expiry, favourite food) belong to no step, so
  * PortalSectionFormType never adds them and a forged POST fails.
  */
 enum PortalStep: string
@@ -21,7 +22,7 @@ enum PortalStep: string
     case Stay = 'stay';
     case Background = 'background';
     case Social = 'social';
-    case Passport = 'passport';
+    case Photo = 'photo';
 
     public function label(): string
     {
@@ -31,7 +32,7 @@ enum PortalStep: string
             self::Stay => 'Your stay',
             self::Background => 'Background and motivation',
             self::Social => 'Social media',
-            self::Passport => 'Passport and photo',
+            self::Photo => 'Your photo',
         };
     }
 
@@ -43,7 +44,7 @@ enum PortalStep: string
             self::Stay => 'When you plan to come, and how you travel and stay.',
             self::Background => 'What you do and why UCESCO: it helps match you with a program.',
             self::Social => 'Optional. Handles are enough.',
-            self::Passport => 'For airport pickup and registration. Your passport number is stored encrypted.',
+            self::Photo => 'Optional. So the team recognises you on arrival.',
         };
     }
 
@@ -59,9 +60,9 @@ enum PortalStep: string
             self::About => ['lastName', 'dateOfBirth', 'nationality', 'countryOfResidence', 'phone', 'sensitiveDataConsent', 'gender'],
             self::Contact => ['sensitiveDataConsent', 'emergencyContacts'],
             self::Stay => ['pickupAirport', 'accommodationPreference', 'accommodationAddress'],
-            self::Background => ['profession', 'employer', 'education', 'skills', 'skillsDescription', 'experienceWithChildren', 'motivation', 'interests', 'hobbies', 'freeTimeActivities', 'favouriteFood', 'sources'],
+            self::Background => ['profession', 'employer', 'education', 'skills', 'skillsDescription', 'experienceWithChildren', 'motivation', 'interests', 'hobbies', 'freeTimeActivities', 'sources'],
             self::Social => ['instagram', 'facebook', 'twitter', 'tiktok', 'linkedin'],
-            self::Passport => ['passportNumber', 'passportExpiresOn', 'photo'],
+            self::Photo => ['photo'],
         };
     }
 

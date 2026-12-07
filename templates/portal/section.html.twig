@@ -42,10 +42,7 @@
             </fieldset>
         {% endif %}
 
-        {% if step.value == 'passport' and maskedPassportNumber %}
-            <p class="mb-2 text-sm text-slate-700">Passport number on file: <span class="font-mono">{{ maskedPassportNumber }}</span>. Leave the box empty to keep it.</p>
-        {% endif %}
-        {% if step.value == 'passport' and volunteer.hasPhoto %}
+        {% if step.value == 'photo' and volunteer.hasPhoto %}
             <p class="mb-2 text-sm text-slate-700">A photo of you is on file.</p>
         {% endif %}
 

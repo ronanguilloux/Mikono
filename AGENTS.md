@@ -201,10 +201,12 @@ implements it.
   - The staff nav is drawn on `is_granted('ROLE_USER')`, never on `app.user`:
     a signed-in volunteer is a user too.
   - `PortalStep` is the allowlist of section pages and their fields.
-    UCESCO's own fields (notes, supervisor, Drive folder, legacy record)
-    never go into `PortalSectionFormType`.
+    UCESCO's own fields (notes, supervisor, Drive folder, legacy record,
+    passport number and expiry, favourite food) never go into
+    `PortalSectionFormType`.
   - Passport numbers and photos are written only through
-    `VolunteerProfileWriter`, by staff and portal alike.
+    `VolunteerProfileWriter`: passport numbers by staff only, photos by
+    staff and portal.
   - `Volunteer` has no inverse `account`: Doctrine would load it eagerly on
     every list. Use `VolunteerAccountRepository`. `VolunteerAccountRemover`
     deletes the account with its volunteer.

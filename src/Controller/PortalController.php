@@ -163,7 +163,7 @@ final class PortalController extends AbstractController
                     [$volunteer->getInstagram(), $volunteer->getFacebook(), $volunteer->getTwitter(), $volunteer->getTiktok(), $volunteer->getLinkedin()],
                     static fn(?string $handle): bool => null !== $handle && '' !== $handle,
                 ),
-                PortalStep::Passport => null !== $volunteer->getPassportNumberCiphertext() || null !== $volunteer->getPhoto(),
+                PortalStep::Photo => null !== $volunteer->getPhoto(),
                 default => [] === array_intersect($step->fields(), $missing),
             };
         }
@@ -212,7 +212,6 @@ final class PortalController extends AbstractController
             'steps' => PortalStep::cases(),
             'volunteer' => $volunteer,
             'stay' => $this->firstStay($volunteer),
-            'maskedPassportNumber' => PortalStep::Passport === $portalStep ? $this->profileWriter->maskedPassportNumber($volunteer) : null,
         ]);
     }
 
@@ -259,7 +258,7 @@ final class PortalController extends AbstractController
 
     /**
      * The fields the form doesn't map itself: the sensitive-data consent, the
-     * passport number, the photo and the first stay. False, with a form error
+     * photo and the first stay. False, with a form error
      * already added, when one of them can't be saved.
      *
      * @param FormInterface<covariant mixed> $form
@@ -280,12 +279,6 @@ final class PortalController extends AbstractController
             true === $form->get('sensitiveDataConsent')->getData()
                 ? $volunteer->giveSensitiveDataConsent(new \DateTimeImmutable('today'))
                 : $volunteer->withdrawSensitiveDataConsent();
-        }
-
-        if ($form->has('passportNumber')) {
-            // The portal only ever shows the number masked, so a blank box
-            // means "unchanged", never "delete it".
-            $this->profileWriter->applyPassportNumber($form, $volunteer, blankKeeps: true);
         }
 
         return true;
