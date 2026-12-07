@@ -1,0 +1,19 @@
+{% extends 'portal/_layout.html.twig' %}
+
+{% block portal_title %}Volunteering from {{ countryName }}{% endblock %}
+
+{% block portal_body %}
+    <h1 class="mb-2 text-2xl font-semibold">Volunteering from {{ countryName }}</h1>
+    <p class="mb-4 text-slate-700">
+        You don't need to fill in the online application. UCESCO welcomes
+        applicants who live in Kenya or Uganda directly. Either:
+    </p>
+    <ul class="mb-6 list-disc space-y-2 pl-5 text-slate-700">
+        <li>visit a UCESCO office with your CV and any supporting documents, or</li>
+        <li>send your CV and an application letter to
+            <a href="mailto:info@ucesco.org" class="font-medium text-brand-700 hover:underline">info@ucesco.org</a>.</li>
+    </ul>
+    <p class="text-sm text-slate-700">
+        Picked the wrong country? <a href="{{ path('portal_join') }}" class="font-medium text-brand-700 hover:underline">Change it</a>
+    </p>
+{% endblock %}

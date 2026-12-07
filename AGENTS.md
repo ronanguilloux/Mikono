@@ -215,6 +215,13 @@ implements it.
     confirmed, so a new staff write path needs nothing.
   - Don't name a static method after a Twig-read getter. `Stay::selfDeclared()`
     once shadowed `isSelfDeclared()` and tagged every stay.
+  - `/join` asks where the applicant lives first; residents of Kenya and
+    Uganda (`PortalJoinFormType::LOCAL_COUNTRIES`) can't sign up online, and
+    that is checked on POST too, not only by hiding the form. The country
+    comes from `?country=`, never a form field.
+  - A phone field is `PhoneNumberType` (country code, then number, stored
+    international), never a bare `TelType`
+    ([ADR 0054](docs/adr/0054-store-phone-numbers-in-international-format-from-a-country-code-and-a-number.md)).
   - The portal is open wherever the app runs: there is no feature flag. Its
     privacy notice is a draft until UCESCO agrees it, and a forgotten
     password has no self-service fix until

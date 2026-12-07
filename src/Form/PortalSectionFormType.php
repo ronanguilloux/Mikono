@@ -21,13 +21,14 @@ use Symfony\Component\Form\Extension\Core\Type\CountryType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
-use Symfony\Component\Form\Extension\Core\Type\TelType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\Image;
 use Symfony\Component\Validator\Constraints\Valid;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * One page of a volunteer's own profile on the portal (ADR 0052): only the
@@ -83,6 +84,9 @@ final class PortalSectionFormType extends AbstractType
     private function addField(FormBuilderInterface $builder, string $field, Volunteer $volunteer): void
     {
         $why = static fn(string $reason): string => 'Why we ask: ' . $reason;
+        // Read now: by validation time the form has written the submitted value.
+        $storedCountry = $volunteer->getCountryOfResidence();
+        $preferredCountries = PortalJoinFormType::preferredCountries($this->volunteers->mostCommonCountriesOfResidence());
 
         match ($field) {
             // Optional — see ADR 0014. No 'empty_data', like every optional
@@ -108,21 +112,27 @@ final class PortalSectionFormType extends AbstractType
             'nationality' => $builder->add('nationality', CountryType::class, [
                 'required' => false,
                 'placeholder' => '—',
-                'preferred_choices' => $this->topCountries(),
+                'preferred_choices' => $preferredCountries,
                 'label' => 'Nationality',
             ]),
+            // Moving to Kenya or Uganda is refused as at /join; a record that
+            // already says so still saves.
             'countryOfResidence' => $builder->add('countryOfResidence', CountryType::class, [
                 'required' => false,
                 'placeholder' => '—',
-                'preferred_choices' => $this->topCountries(),
+                'preferred_choices' => $preferredCountries,
                 'label' => 'Country you live in',
                 'attr' => ['autocomplete' => 'country'],
+                'constraints' => [new Callback(static function (mixed $country, ExecutionContextInterface $context) use ($storedCountry): void {
+                    if ($country !== $storedCountry && \in_array($country, PortalJoinFormType::LOCAL_COUNTRIES, true)) {
+                        $context->addViolation(PortalJoinFormType::LOCAL_APPLICANTS_MESSAGE);
+                    }
+                })],
             ]),
-            'phone' => $builder->add('phone', TelType::class, [
-                'required' => false,
+            'phone' => $builder->add('phone', PhoneNumberType::class, [
                 'label' => 'Phone (WhatsApp if you have it)',
-                'help' => 'With the country code, for example +44 7700 900123.',
-                'attr' => ['autocomplete' => 'tel'],
+                'default_region' => $volunteer->getCountryOfResidence(),
+                'preferred_regions' => $preferredCountries,
             ]),
             // Unmapped: the controller turns it into the dated consent, and
             // clears gender and emergency contacts when it is withdrawn
@@ -231,20 +241,5 @@ final class PortalSectionFormType extends AbstractType
             ]),
             default => throw new \LogicException(sprintf('PortalStep lists "%s", which PortalSectionFormType does not know.', $field)),
         };
-    }
-
-    /**
-     * The fifteen countries volunteers most often live in, most common first,
-     * shown above the full list. The same count as /reports/origins.
-     *
-     * @return list<string>
-     */
-    private function topCountries(): array
-    {
-        $counts = $this->volunteers->countByCountryOfResidence();
-        unset($counts['']);
-        arsort($counts);
-
-        return array_map(strval(...), \array_slice(array_keys($counts), 0, 15));
     }
 }

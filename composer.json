@@ -14,6 +14,7 @@
         "doctrine/doctrine-bundle": "^3.3",
         "doctrine/doctrine-migrations-bundle": "^4.0.1",
         "doctrine/orm": "^3.6",
+        "giggsey/libphonenumber-for-php-lite": "^9.0",
         "knplabs/knp-paginator-bundle": "^6.10",
         "league/oauth2-server-bundle": "^2.0",
         "openspout/openspout": "^5.11",

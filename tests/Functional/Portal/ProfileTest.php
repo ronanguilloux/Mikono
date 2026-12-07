@@ -65,9 +65,9 @@ final class ProfileTest extends WebTestCase
         self::assertSame('1945', $years->last()->attr('value'));
         self::assertSame('March', $crawler->filter('select[name="portal_section_form[dateOfBirth][month]"] option[value="3"]')->text());
 
-        foreach (['nationality', 'countryOfResidence'] as $field) {
+        foreach (['nationality', 'countryOfResidence', 'phone][region'] as $field) {
             $options = $crawler->filter(sprintf('select[name="portal_section_form[%s]"] option[value!=""]', $field));
-            self::assertSame(['DE', 'FR'], [$options->eq(0)->attr('value'), $options->eq(1)->attr('value')]);
+            self::assertSame(['KE', 'UG', 'DE', 'FR'], \array_slice($options->extract(['value']), 0, 4), $field);
         }
     }
 
@@ -97,6 +97,71 @@ final class ProfileTest extends WebTestCase
         self::assertNull($volunteer->getUpdatedBy());
         // Stored to the second, so compare seconds.
         self::assertGreaterThanOrEqual($before->getTimestamp(), $this->reload($account)->getProfileUpdatedAt()->getTimestamp());
+    }
+
+    #[Test]
+    public function thePhoneIsACountryCodeThenANumberStoredInInternationalFormat(): void
+    {
+        $client = static::createClient();
+        $account = $this->signIn($client);
+        $account->getVolunteer()->setCountryOfResidence('KE')->setPhone(null);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $crawler = $client->request('GET', '/profile/about');
+        // Preselected from where the volunteer lives.
+        self::assertSame('KE', $crawler->filter('select[name="portal_section_form[phone][region]"] option[selected]')->attr('value'));
+        self::assertSame('Kenya (+254)', $crawler->filter('select[name="portal_section_form[phone][region]"] option[value="KE"]')->text());
+
+        $this->submitStep($client, 'about', ['phone' => ['region' => 'KE', 'number' => '0712 345678']]);
+
+        self::assertResponseRedirects('/profile/contact');
+        self::assertSame('+254 712 345678', $this->reload($account)->getVolunteer()->getPhone());
+    }
+
+    #[Test]
+    public function aPhoneWithNoCountryCodeIsRefused(): void
+    {
+        $client = static::createClient();
+        $account = $this->signIn($client);
+        $account->getVolunteer()->setPhone(null);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->submitStep($client, 'about', ['phone' => ['region' => '', 'number' => '0712 345678']]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Pick the country code, then the number');
+        self::assertNull($this->reload($account)->getVolunteer()->getPhone());
+    }
+
+    #[Test]
+    public function movingToKenyaOrUgandaIsRefusedAsAtSignUp(): void
+    {
+        $client = static::createClient();
+        $account = $this->signIn($client);
+        $account->getVolunteer()->setCountryOfResidence('FR')->setPhone(null);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        foreach (['KE', 'UG'] as $country) {
+            $this->submitStep($client, 'about', ['countryOfResidence' => $country]);
+
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('body', 'info@ucesco.org');
+            self::assertSame('FR', $this->reload($account)->getVolunteer()->getCountryOfResidence());
+        }
+    }
+
+    #[Test]
+    public function aRecordAlreadyInKenyaStillSaves(): void
+    {
+        $client = static::createClient();
+        $account = $this->signIn($client);
+        $account->getVolunteer()->setCountryOfResidence('KE')->setPhone(null);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->submitStep($client, 'about', ['countryOfResidence' => 'KE', 'lastName' => 'Otieno']);
+
+        self::assertResponseRedirects('/profile/contact');
+        self::assertSame('Otieno', $this->reload($account)->getVolunteer()->getLastName());
     }
 
     #[Test]

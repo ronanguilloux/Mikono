@@ -1,0 +1,35 @@
+{% extends 'portal/_layout.html.twig' %}
+
+{% block portal_title %}Sign up to volunteer{% endblock %}
+
+{% block portal_body %}
+    <h1 class="mb-2 text-2xl font-semibold">Sign up to volunteer with UCESCO</h1>
+    <p class="mb-6 text-slate-700">First, where do you live?</p>
+
+    {# A plain GET form: the answer picks the next page (ADR 0052), nothing is saved yet. #}
+    <form method="get" action="{{ path('portal_join') }}" class="mb-6 rounded-lg border border-slate-200 bg-white p-4">
+        <div class="mb-4">
+            <label for="join-country" class="mb-1 block text-sm font-medium text-slate-700">Country you live in <span class="text-red-600">*</span></label>
+            <select id="join-country" name="country" required autocomplete="country"
+                    class="block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1">
+                <option value="">—</option>
+                {% for code, name in preferred %}
+                    <option value="{{ code }}">{{ name }}</option>
+                {% endfor %}
+                <option disabled>──────────</option>
+                {% for code, name in countries %}
+                    <option value="{{ code }}">{{ name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="w-full rounded-md bg-brand-600 px-4 py-3 text-base font-medium text-white hover:bg-brand-700 sm:w-auto">
+            Continue
+        </button>
+    </form>
+
+    {{ include('portal/_privacy_summary.html.twig') }}
+
+    <p class="mt-6 text-sm text-slate-700">
+        Already signed up? <a href="{{ path('portal_login') }}" class="font-medium text-brand-700 hover:underline">Log in</a>
+    </p>
+{% endblock %}

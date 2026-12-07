@@ -20,7 +20,6 @@ use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
-use Symfony\Component\Form\Extension\Core\Type\TelType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
@@ -40,7 +39,9 @@ final class VolunteerFormType extends AbstractType
             // a blank submission must store null, not an empty string.
             ->add('lastName', TextType::class, ['required' => false])
             ->add('email', EmailType::class, ['required' => false])
-            ->add('phone', TelType::class, ['required' => false])
+            ->add('phone', PhoneNumberType::class, [
+                'default_region' => $builder->getData() instanceof Volunteer ? $builder->getData()->getCountryOfResidence() : null,
+            ])
             // The profile fields are all optional, with no 'empty_data', for the
             // same reason as lastName (ADR 0032).
             ->add('nationality', CountryType::class, ['required' => false, 'placeholder' => '—'])

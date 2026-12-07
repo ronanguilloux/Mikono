@@ -242,6 +242,21 @@ class VolunteerRepository extends ServiceEntityRepository
         return $counts;
     }
 
+    /**
+     * The countries volunteers most often live in, most common first: what a
+     * country list shows above the full list. The same count as /reports/origins.
+     *
+     * @return list<string>
+     */
+    public function mostCommonCountriesOfResidence(int $limit = 15): array
+    {
+        $counts = $this->countByCountryOfResidence();
+        unset($counts['']);
+        arsort($counts);
+
+        return array_map(strval(...), \array_slice(array_keys($counts), 0, $limit));
+    }
+
     public function countReferencingActivities(Volunteer $volunteer): int
     {
         return (int) $this->getEntityManager()

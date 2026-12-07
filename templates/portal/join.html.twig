@@ -22,7 +22,11 @@
         </div>
     {% endif %}
 
-    {{ form_start(form, {attr: {class: 'rounded-lg border border-slate-200 bg-white p-4', novalidate: 'novalidate'}}) }}
+    {{ form_start(form, {action: path('portal_join', {country: country}), attr: {class: 'rounded-lg border border-slate-200 bg-white p-4', novalidate: 'novalidate'}}) }}
+        <p class="mb-4 text-sm text-slate-700">
+            You live in <strong>{{ countryName }}</strong> ·
+            <a href="{{ path('portal_join') }}" class="font-medium text-brand-700 hover:underline">Change</a>
+        </p>
         {{ form_errors(form) }}
         {{ form_row(form.firstName) }}
         {{ form_row(form.email) }}

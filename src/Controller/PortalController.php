@@ -12,6 +12,7 @@ use App\Form\PortalPasswordFormType;
 use App\Form\PortalSectionFormType;
 use App\Portal\PortalStep;
 use App\Repository\VolunteerAccountRepository;
+use App\Repository\VolunteerRepository;
 use App\Volunteer\VolunteerProfileWriter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -21,6 +22,9 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\Intl\Countries;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -54,6 +58,7 @@ final class PortalController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly VolunteerAccountRepository $accounts,
+        private readonly VolunteerRepository $volunteers,
         private readonly VolunteerProfileWriter $profileWriter,
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly Security $security,
@@ -73,13 +78,30 @@ final class PortalController extends AbstractController
     }
 
     #[Route('/join', name: 'join', methods: ['GET', 'POST'])]
-    public function join(Request $request): Response
+    public function join(Request $request, #[MapQueryParameter] ?string $country = null): Response
     {
         if ($this->getUser() instanceof VolunteerAccount) {
             return $this->redirectToRoute('portal_profile');
         }
 
+        // The first step is where the applicant lives; malformed is a 400 (ADR 0023).
+        if (null === $country) {
+            $preferred = PortalJoinFormType::preferredCountries($this->volunteers->mostCommonCountriesOfResidence());
+
+            return $this->render('portal/join_country.html.twig', [
+                'preferred' => array_combine($preferred, array_map(Countries::getName(...), $preferred)),
+                'countries' => Countries::getNames(),
+            ]);
+        }
+        if (!Countries::exists($country)) {
+            throw new BadRequestHttpException(sprintf('"%s" is not a country code.', $country));
+        }
+        if (\in_array($country, PortalJoinFormType::LOCAL_COUNTRIES, true)) {
+            return $this->render('portal/join_local.html.twig', ['countryName' => Countries::getName($country)]);
+        }
+
         $volunteer = new Volunteer();
+        $volunteer->setCountryOfResidence($country);
         $form = $this->createForm(PortalJoinFormType::class, $volunteer);
         $form->handleRequest($request);
         $emailKnown = false;
@@ -116,6 +138,8 @@ final class PortalController extends AbstractController
         return $this->render('portal/join.html.twig', [
             'form' => $form,
             'emailKnown' => $emailKnown,
+            'country' => $country,
+            'countryName' => Countries::getName($country),
         ]);
     }
 

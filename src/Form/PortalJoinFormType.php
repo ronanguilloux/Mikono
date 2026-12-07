@@ -34,6 +34,30 @@ final class PortalJoinFormType extends AbstractType
 {
     public const int PASSWORD_MIN_LENGTH = 15;
 
+    /**
+     * Where applicants are local: they apply in person or by email, never
+     * online, so UCESCO doesn't collect travel details it has no use for.
+     * Checked on the sign-up POST and on the About page, not only by hiding
+     * the form.
+     */
+    public const array LOCAL_COUNTRIES = ['KE', 'UG'];
+
+    public const string LOCAL_APPLICANTS_MESSAGE = 'UCESCO welcomes applicants who live in Kenya or Uganda directly, without the online application: visit a UCESCO office with your CV and supporting documents, or send your CV and an application letter to info@ucesco.org.';
+
+    /**
+     * A portal country list's top: Kenya and Uganda, then where volunteers
+     * most often live. The same on /join and the About page; staff lists
+     * stay alphabetical.
+     *
+     * @param list<string> $mostCommon
+     *
+     * @return list<string>
+     */
+    public static function preferredCountries(array $mostCommon): array
+    {
+        return array_values(array_unique([...self::LOCAL_COUNTRIES, ...$mostCommon]));
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder

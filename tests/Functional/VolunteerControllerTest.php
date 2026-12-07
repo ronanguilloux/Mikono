@@ -376,7 +376,7 @@ final class VolunteerControllerTest extends WebTestCase
 
         $client->loginUser($admin);
         $crawler = $client->request('GET', "/admin/volunteers/{$id}/edit");
-        $client->submit($crawler->selectButton('Save')->form(['volunteer_form[phone]' => '+254711111111']));
+        $client->submit($crawler->selectButton('Save')->form(['volunteer_form[phone][number]' => '+254711111111']));
 
         $crawler = $client->request('GET', "/admin/volunteers/{$id}");
         $authors = $crawler->filter('[data-volunteer-authors]');
@@ -529,13 +529,46 @@ final class VolunteerControllerTest extends WebTestCase
         $form = $crawler->selectButton('Save')->form([
             'volunteer_form[firstName]' => 'Aisha',
             'volunteer_form[lastName]' => 'Njoroge',
-            'volunteer_form[phone]' => '+254711111111',
+            'volunteer_form[phone][region]' => 'KE',
+            'volunteer_form[phone][number]' => '0711 111111',
         ]);
         $client->submit($form);
 
         self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
         $client->followRedirect();
-        self::assertSelectorTextContains('body', '+254711111111');
+        self::assertSelectorTextContains('body', '+254 711 111111');
+    }
+
+    #[Test]
+    public function theStaffFormListsCountriesAlphabeticallyWithNothingPinned(): void
+    {
+        $client = static::createClient();
+        VolunteerFactory::createMany(3, ['countryOfResidence' => 'DE']);
+        $volunteer = VolunteerFactory::createOne(['countryOfResidence' => 'FR']);
+        $client->loginUser(UserFactory::createOne());
+
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/edit");
+
+        // The portal's Kenya-and-Uganda-first order is for applicants only.
+        foreach (['nationality', 'countryOfResidence', 'phone][region'] as $field) {
+            $first = $crawler->filter(sprintf('select[name="volunteer_form[%s]"] option[value!=""]', $field))->first()->attr('value');
+            self::assertSame('AF', $first, $field);
+        }
+    }
+
+    #[Test]
+    public function anUntouchedImportedPhoneThatDoesNotParseSurvivesASave(): void
+    {
+        $client = static::createClient();
+        $volunteer = VolunteerFactory::createOne(['firstName' => 'Aisha', 'phone' => 'ask Edna']);
+        $client->loginUser(UserFactory::createOne());
+        $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/edit");
+
+        $client->submit($crawler->selectButton('Save')->form(['volunteer_form[lastName]' => 'Njoroge']));
+
+        self::assertResponseRedirects("/admin/volunteers/{$volunteer->getId()}");
+        $client->followRedirect();
+        self::assertSelectorTextContains('body', 'ask Edna');
     }
 
     #[Test]
@@ -669,7 +702,7 @@ final class VolunteerControllerTest extends WebTestCase
         $editLinks = $crawler->filter('a[href*="/edit#"]')->extract(['href']);
 
         $crawler = $client->request('GET', "/admin/volunteers/{$volunteer->getId()}/edit");
-        foreach (['glance' => 'phone', 'profile' => 'nationality', 'background' => 'hobbies', 'notes' => 'notes'] as $section => $field) {
+        foreach (['glance' => 'phone][number', 'profile' => 'nationality', 'background' => 'hobbies', 'notes' => 'notes'] as $section => $field) {
             self::assertCount(1, $crawler->filter("#{$section} [name=\"volunteer_form[{$field}]\"]"), $section);
             self::assertContains("/admin/volunteers/{$volunteer->getId()}/edit#{$section}", $editLinks);
         }

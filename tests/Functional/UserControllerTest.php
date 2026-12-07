@@ -284,7 +284,7 @@ final class UserControllerTest extends WebTestCase
         $client->submit($crawler->selectButton('Save')->form([
             'volunteer_form[firstName]' => 'Aisha',
             'volunteer_form[lastName]' => 'Njoroge',
-            'volunteer_form[phone]' => '+254711111111',
+            'volunteer_form[phone][number]' => '+254711111111',
         ]));
 
         $client->loginUser(UserFactory::new()->admin()->create());

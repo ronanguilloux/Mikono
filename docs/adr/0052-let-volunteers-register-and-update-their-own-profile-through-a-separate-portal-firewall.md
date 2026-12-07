@@ -1,6 +1,6 @@
 # 0052. Let volunteers register and update their own profile through a separate portal firewall
 
-Date: 2026-12-06
+Date: 2026-12-07
 
 ## Status
 
@@ -43,9 +43,15 @@ The forces:
   ([ADR 0026](0026-attach-volunteers-to-branches-through-dated-stays-and-derive-active-from-them.md)).
   A new volunteer usually knows where and when they are coming before the
   VM records it.
-- **Password reset needs outgoing email**, which UCESCO Volunteers doesn't send. That
-  work, with the provider choice it needs, is its own card
+- **Password reset needs outgoing email**, which UCESCO Volunteers
+  doesn't send. That work, with the provider choice it needs, is its own
+  card
   ([`volunteer-password-reset-and-email`](../project/backlog/volunteer-password-reset-and-email.md)).
+- **Local applicants are recruited in person or by email.** UCESCO's CEO
+  asked in December 2026 that people living in Kenya or Uganda not apply
+  online, and that UCESCO not collect travel details from them: they bring
+  or send a CV instead. The narrative is in
+  [`docs/brainstorm/20`](../brainstorm/20-country-first-sign-up-and-phone-country-code.md).
 - **The repository is public**, so the VM's personal contact details can't
   be committed.
 
@@ -63,8 +69,10 @@ The portal owns the site's root; the staff screens are under `/admin`
 
 - `/`: redirects a signed-in volunteer to `/profile`, anyone else to
   `/join`.
-- `/join`: the sign-up page (first name, email, password, privacy
-  acknowledgement). `/privacy`: the full privacy notice, public.
+- `/join`: asks where the applicant lives, then shows the sign-up form
+  (first name, email, password, privacy acknowledgement) or, to a local
+  applicant, how to apply offline (§12). `/privacy`: the full privacy
+  notice, public.
 - `/login` and `/logout`.
 - `/profile`: the overview, with a completeness meter, each section's
   state, the stay read-only and a change-password block.
@@ -264,6 +272,45 @@ gave the sensitive-data consent. The volunteer index tags accounts with an
 `Online` badge and filters new sign-ups (no `reviewedAt`) in
 `listQueryBuilder()`, so the export follows. The navigation counts them.
 
+### 12. Sign-up starts from the country of residence
+
+**`/join` first asks which country the applicant lives in, and residents
+of Kenya or Uganda are told to apply offline instead of being given the
+form.**
+
+- **One route, a query parameter.** `/join` with no `country` shows a
+  plain GET form, one `<select name="country">` listing Symfony Intl's
+  `Countries::getNames()`. `PortalController::join()` reads it as an
+  optional `#[MapQueryParameter]`. A code `Countries::exists()` rejects is
+  a 400
+  ([ADR 0023](0023-degrade-malformed-query-input-to-a-default.md)), never
+  a fallback to the country picker.
+- **Local applicants:** a country in `PortalJoinFormType::LOCAL_COUNTRIES`
+  (`KE`, `UG`) gets a notice instead of the form: visit a UCESCO office
+  with a CV and supporting documents, or email a CV and an application
+  letter to info@ucesco.org. **The check runs on POST as well as GET**: a
+  POST to `/join?country=KE` shows the same notice and creates nothing, so
+  hiding the form is not the only guard.
+- **Everyone else** gets the sign-up form, posted back to
+  `/join?country=XX`, with "You live in X · Change" above it. The
+  controller sets `Volunteer::$countryOfResidence` from the query before
+  creating the form. **The country is never a form field**, so a forged
+  POST can't set a different one than the URL the local check ran on.
+  After sign-up it is a profile field on the About page, where **moving
+  to a local country is refused** with the same advice
+  (`PortalJoinFormType::LOCAL_APPLICANTS_MESSAGE`). Only a change is
+  refused: a record that already says Kenya or Uganda still saves.
+- **Portal country lists share one order:** Kenya and Uganda first, then
+  the countries volunteers most often live in, then every country
+  (`PortalJoinFormType::preferredCountries()`). That covers the `/join`
+  picker and the About page's nationality, residence and phone code. Staff
+  forms stay alphabetical.
+- **The gate is country of residence, not nationality.** Who can come to
+  an office or is recruited locally depends on where they live.
+- **The notice lists no office addresses.** They would publish `Branch`
+  data on a public page; the email address and "a UCESCO office" are
+  enough for someone who lives there.
+
 ## Consequences
 
 - **Positive:**
@@ -278,6 +325,9 @@ gave the sensitive-data consent. The volunteer index tags accounts with an
     volunteers, and a withdrawal clears the fields at once.
   - The account is the place reset, verification and third-party sign-in
     will grow.
+  - Local applicants are sent to the channel UCESCO recruits them through,
+    and no travel details are collected from them; every online sign-up
+    arrives with its country of residence filled in.
 - **Negative / trade-offs:**
   - A second login surface to defend: its own throttling, rate limit and
     password policy, and a public page that reveals whether an email is on
@@ -295,12 +345,17 @@ gave the sensitive-data consent. The volunteer index tags accounts with an
     to contact UCESCO.
   - Imported legacy volunteers can't claim their record yet: their email
     is refused at sign-up until reset exists.
+  - The country gate is self-declared: a local applicant who picks another
+    country gets the form. It steers honest applicants; it doesn't verify
+    anyone.
+  - Sign-up takes one more page for everyone.
 - **Reversibility:** moderate. There is no switch: hiding the portal
   takes a deploy that denies its paths, with no data change. Removing it
   means dropping `volunteer_account`,
   the two consent dates and `Stay::$confirmedAt`, the firewall and the
   portal pages. Data volunteers entered stays on their records, and
-  consent dates already given remain proof UCESCO needs to keep.
+  consent dates already given remain proof UCESCO needs to keep. The
+  country step and the local notice come off with no data change.
 
 ## Alternatives considered
 
@@ -343,3 +398,16 @@ match. A real stay tagged Self-declared counts at once, the VM corrects it
 with the edit screen she already uses, and her first save confirms it.
 Limiting it to the first stay, read-only once created, keeps every later
 stay the VM's.
+
+### 6. Gate online sign-up on nationality instead of country of residence
+
+**Rejected.** It would refuse a Kenyan living abroad, who can't walk into
+an office and needs the online form, and admit a foreigner living in
+Nairobi, whom UCESCO recruits locally.
+
+### 7. Put the country in the sign-up form itself
+
+**Rejected.** The local notice has to come before the form, not as a
+validation error after the applicant has typed into it. A form field
+would also let a forged POST carry a country other than the one the local
+check ran on; read from the URL and set by the controller, it can't.

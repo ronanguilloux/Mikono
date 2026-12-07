@@ -53,3 +53,4 @@ agent that drafts these.
 | [17](17-read-only-api-and-mcp-server.md) | Read-only API and MCP server for asking Claude about UCESCO's data | [0050](../adr/0050-expose-a-read-only-api-and-mcp-server-to-claude-behind-oauth.md) |
 | [18](18-impact-indicator-shortlist.md) | Starter list of impact indicators and the rules for counting them | |
 | [19](19-volunteer-self-registration-portal.md) | Volunteer self-registration portal | [0052](../adr/0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md), [0053](../adr/0053-serve-the-staff-screens-under-admin-and-the-volunteer-portal-at-the-root.md) |
+| [20](20-country-first-sign-up-and-phone-country-code.md) | Country-first sign-up and phone country code | [0052](../adr/0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md), [0054](../adr/0054-store-phone-numbers-in-international-format-from-a-country-code-and-a-number.md) |

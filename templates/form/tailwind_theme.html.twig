@@ -91,6 +91,20 @@
     {{ parent() }}
 {% endblock %}
 
+{# PhoneNumberType (ADR 0054): the country code, then the number, side by side. #}
+{% block phone_number_widget %}
+    <div {{ block('widget_container_attributes') }} class="flex gap-2">
+        <div class="w-40 shrink-0">
+            <label for="{{ form.region.vars.id }}" class="mb-1 block text-xs text-slate-600">Country code</label>
+            {{ form_widget(form.region) }}
+        </div>
+        <div class="min-w-0 flex-1">
+            <label for="{{ form.number.vars.id }}" class="mb-1 block text-xs text-slate-600">Number</label>
+            {{ form_widget(form.number) }}
+        </div>
+    </div>
+{% endblock %}
+
 {% block checkbox_row %}
     <div class="mb-4 flex items-center gap-2">
         {{ form_widget(form) }}
