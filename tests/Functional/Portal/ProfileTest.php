@@ -12,7 +12,7 @@ use App\Factory\BranchFactory;
 use App\Factory\StayFactory;
 use App\Factory\UserFactory;
 use App\Factory\VolunteerAccountFactory;
-use App\Security\PassportNumberCipher;
+use App\Factory\VolunteerFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -21,7 +21,7 @@ use Zenstruck\Foundry\Attribute\ResetDatabase;
 
 /**
  * A volunteer's own profile under /my (ADR 0052): the section pages, the
- * consent rule, the passport, the first stay, the password, and the wall
+ * consent rule, the fields kept for UCESCO, the first stay, the password, and the wall
  * between the portal and the staff screens.
  */
 #[ResetDatabase]
@@ -48,6 +48,27 @@ final class ProfileTest extends WebTestCase
         self::assertSelectorExists('a[href="https://wa.me/254700000000"]');
         // And no staff navigation.
         self::assertSelectorNotExists('a[href="/admin/volunteers"]');
+    }
+
+    #[Test]
+    public function theAboutPageOffersDateListsAndTheMostCommonCountriesFirst(): void
+    {
+        $client = static::createClient();
+        VolunteerFactory::createMany(3, ['countryOfResidence' => 'DE']);
+        VolunteerFactory::createMany(2, ['countryOfResidence' => 'FR']);
+        $this->signIn($client);
+
+        $crawler = $client->request('GET', '/profile/about');
+
+        $years = $crawler->filter('select[name="portal_section_form[dateOfBirth][year]"] option[value!=""]');
+        self::assertSame((string) ((int) date('Y') - 7), $years->first()->attr('value'));
+        self::assertSame('1945', $years->last()->attr('value'));
+        self::assertSame('March', $crawler->filter('select[name="portal_section_form[dateOfBirth][month]"] option[value="3"]')->text());
+
+        foreach (['nationality', 'countryOfResidence'] as $field) {
+            $options = $crawler->filter(sprintf('select[name="portal_section_form[%s]"] option[value!=""]', $field));
+            self::assertSame(['DE', 'FR'], [$options->eq(0)->attr('value'), $options->eq(1)->attr('value')]);
+        }
     }
 
     #[Test]
@@ -146,27 +167,30 @@ final class ProfileTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    /** UCESCO asked, 2026-12-07, that these stay on the record but off the application. */
     #[Test]
-    public function thePassportNumberIsEncryptedShownMaskedAndKeptWhenLeftBlank(): void
+    public function passportDetailsAndFavouriteFoodAreNotAskedNorWritable(): void
     {
         $client = static::createClient();
         $account = $this->signIn($client);
 
-        $this->submitStep($client, 'passport', ['passportNumber' => 'ab 123456']);
-
-        $stored = $this->reload($account)->getVolunteer()->getPassportNumberCiphertext();
-        self::assertNotNull($stored);
-        self::assertStringNotContainsString('123456', $stored);
-        self::assertSame('AB123456', $this->cipher()->decrypt($stored));
-
         $client->request('GET', '/profile/passport');
-        self::assertSelectorTextContains('body', '••••3456');
-        self::assertStringNotContainsString('AB123456', (string) $client->getResponse()->getContent());
+        self::assertResponseStatusCodeSame(404);
 
-        $this->submitStep($client, 'passport', ['passportNumber' => '']);
-        $kept = $this->reload($account)->getVolunteer()->getPassportNumberCiphertext();
-        self::assertNotNull($kept);
-        self::assertSame('AB123456', $this->cipher()->decrypt($kept));
+        $client->request('GET', '/profile/photo');
+        self::assertSelectorNotExists('[name*="passport"]');
+
+        $this->submitStep($client, 'photo', ['passportNumber' => 'AB123456', 'passportExpiresOn' => '2030-01-01']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'This form should not contain extra fields.');
+
+        $this->submitStep($client, 'background', ['favouriteFood' => 'ugali']);
+        self::assertResponseStatusCodeSame(422);
+
+        $volunteer = $this->reload($account)->getVolunteer();
+        self::assertNull($volunteer->getPassportNumberCiphertext());
+        self::assertNull($volunteer->getPassportExpiresOn());
+        self::assertNull($volunteer->getFavouriteFood());
     }
 
     #[Test]
@@ -329,13 +353,5 @@ final class ProfileTest extends WebTestCase
         self::assertInstanceOf(Volunteer::class, $fresh->getVolunteer());
 
         return $fresh;
-    }
-
-    private function cipher(): PassportNumberCipher
-    {
-        $cipher = static::getContainer()->get(PassportNumberCipher::class);
-        self::assertInstanceOf(PassportNumberCipher::class, $cipher);
-
-        return $cipher;
     }
 }

@@ -168,6 +168,9 @@ implements it.
   you update its text and run `make data_map_snapshot`. Don't run that without
   reading the page: it's the review step. A new entity also needs a box in
   `templates/datamap/_map.html.twig`, shared by both pages.
+  `/datamap/architecture` (infrastructure, firewalls, deploy, traps) is also
+  hand-written, with no test guarding it: an infrastructure, firewall or
+  deployment change updates its text in the same change.
 - **Personal data** follows
   [ADR 0034](docs/adr/0034-comply-with-kenyas-data-protection-act-2019.md)
   (Kenya's Data Protection Act 2019). UCESCO top management directed on
@@ -198,10 +201,12 @@ implements it.
   - The staff nav is drawn on `is_granted('ROLE_USER')`, never on `app.user`:
     a signed-in volunteer is a user too.
   - `PortalStep` is the allowlist of section pages and their fields.
-    UCESCO's own fields (notes, supervisor, Drive folder, legacy record)
-    never go into `PortalSectionFormType`.
+    UCESCO's own fields (notes, supervisor, Drive folder, legacy record,
+    passport number and expiry, favourite food) never go into
+    `PortalSectionFormType`.
   - Passport numbers and photos are written only through
-    `VolunteerProfileWriter`, by staff and portal alike.
+    `VolunteerProfileWriter`: passport numbers by staff only, photos by
+    staff and portal.
   - `Volunteer` has no inverse `account`: Doctrine would load it eagerly on
     every list. Use `VolunteerAccountRepository`. `VolunteerAccountRemover`
     deletes the account with its volunteer.

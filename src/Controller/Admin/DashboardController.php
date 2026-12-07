@@ -8,6 +8,7 @@ use App\Report\AnniversaryReminderFinder;
 use App\Report\ArrivalReminderFinder;
 use App\Report\BirthdayReminderFinder;
 use App\Report\DepartureReminderFinder;
+use App\Report\IncompleteApplicationFinder;
 use App\Report\OccupancyLookAhead;
 use App\Report\QuietProjectFinder;
 use App\Report\RosterBuilder;
@@ -28,6 +29,7 @@ class DashboardController extends AbstractController
         private readonly AnniversaryReminderFinder $anniversaries,
         private readonly OccupancyLookAhead $occupancy,
         private readonly DepartureReminderFinder $departures,
+        private readonly IncompleteApplicationFinder $applications,
     ) {}
 
     #[Route('/', name: 'app_home', methods: ['GET'])]
@@ -40,6 +42,8 @@ class DashboardController extends AbstractController
             'today' => $today,
             'todayRoster' => $this->rosters->buildFor($today),
             'tomorrowRoster' => $this->rosters->buildFor($today->modify('+1 day')),
+            'incompleteApplications' => \array_slice($this->applications->find($today), 0, self::HOME_LIST_SIZE),
+            'applications_recent_days' => IncompleteApplicationFinder::RECENT_DAYS,
             'recentProjects' => \array_slice($this->quietProjects->findRecentlyVisited($today), 0, self::HOME_LIST_SIZE),
             'quietProjects' => \array_slice($this->quietProjects->find($today), 0, self::HOME_LIST_SIZE),
             'quiet_after_days' => QuietProjectFinder::WARN_AFTER_DAYS,

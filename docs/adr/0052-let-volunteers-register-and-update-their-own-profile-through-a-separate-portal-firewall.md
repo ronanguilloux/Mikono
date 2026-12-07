@@ -143,22 +143,22 @@ also sets. Portal pages get a minimal header.
 
 ### 4. What a volunteer may edit
 
-**Volunteers may edit every profile field**, including gender, emergency
-contacts, the passport number and expiry, and the photo. The passport
-number goes through `App\Security\PassportNumberCipher`
-([ADR 0033](0033-encrypt-passport-numbers-at-rest-with-a-runtime-sodium-key.md)),
-is shown masked, and a blank submission keeps it. The photo is re-encoded
-as on the staff side
-([ADR 0032](0032-store-volunteer-profile-fields-as-optional-and-photos-as-re-encoded-jpeg-blobs-in-sqlite.md)).
-Both go through the same writer as the staff form, so there is one write
-path for each.
+**Volunteers may edit every profile field but UCESCO's own**, including
+gender, emergency contacts and the photo. The photo is re-encoded as on the
+staff side
+([ADR 0032](0032-store-volunteer-profile-fields-as-optional-and-photos-as-re-encoded-jpeg-blobs-in-sqlite.md))
+and goes through the same writer as the staff form, so there is one write
+path.
 
 **UCESCO-only:** `notes`, `supervisor`, `driveFolderUrl`, `legacyRecord`,
-activities and achievements.
+the passport number and expiry, `favouriteFood`, activities and
+achievements. UCESCO asked on 2026-12-07 that passport details and
+favourite food stay on the record but not be asked on the application;
+staff enter them on the volunteer form.
 
 The `App\Portal\PortalStep` backed enum is the allowlist of section
 pages, in order: `about`, `contact`, `stay`, `background`, `social`,
-`passport`. An unknown step is a 404. The portal form type adds only the
+`photo`. An unknown step is a 404. The portal form type adds only the
 current step's fields and never adds a UCESCO-only field, so a forged POST
 carrying one fails with "extra fields". It keeps the staff form's
 constraints and `empty_data` conventions, the under-18 refusal included

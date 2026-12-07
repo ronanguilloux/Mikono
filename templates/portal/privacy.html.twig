@@ -1,7 +1,5 @@
 {#
-    The full privacy notice, one section per point of DPA s.29(a)–(h). A draft
-    until UCESCO agrees it (ADR 0052): every fact not settled yet is in visible
-    square brackets, so the page never claims something untrue.
+    The full privacy notice, one section per point of DPA s.29.
 #}
 {% extends 'portal/_layout.html.twig' %}
 
@@ -9,11 +7,10 @@
 
 {% block portal_body %}
     <article class="rounded-lg border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-800 sm:p-6">
-        {{ include('portal/_draft.html.twig') }}
         <h1 class="mb-4 text-2xl font-semibold text-slate-900">Privacy notice for volunteers</h1>
 
         <h2 class="mb-1 mt-4 font-semibold text-slate-900">Who is responsible for your information</h2>
-        <p>UCESCO Africa decides how your information is used: it is the data controller under Kenya's Data Protection Act 2019. Contact: <a href="mailto:volunteer@ucesco.org" class="text-brand-700 hover:underline">volunteer@ucesco.org</a>. [Data-protection contact: to be confirmed.]</p>
+        <p>UCESCO Africa decides how your information is used: it is the data controller under Kenya's Data Protection Act 2019. Contact: <a href="mailto:volunteer@ucesco.org" class="text-brand-700 hover:underline">volunteer@ucesco.org</a>.</p>
 
         <h2 class="mb-1 mt-4 font-semibold text-slate-900">What we collect, and why</h2>
         <ul class="list-disc space-y-1 pl-5">
@@ -24,7 +21,7 @@
             <li><strong>Your stay</strong>: branch, dates, airport, accommodation. To plan your placement, pickup and housing.</li>
             <li><strong>Background and motivation</strong>: profession, skills, interests and similar. To match you with a program.</li>
             <li><strong>Social media</strong>: handles you choose to give.</li>
-            <li><strong>Passport number and expiry, and a photo</strong>. To register you with the authorities, book your pickup, and recognise you on arrival. The passport number is stored encrypted.</li>
+            <li><strong>A photo</strong>. To recognise you on arrival.</li>
         </ul>
 
         <h2 class="mb-1 mt-4 font-semibold text-slate-900">What is optional</h2>
@@ -33,18 +30,13 @@
         <h2 class="mb-1 mt-4 font-semibold text-slate-900">Who receives it</h2>
         <ul class="list-disc space-y-1 pl-5">
             <li>UCESCO's volunteer team, who sign in to see it.</li>
-            <li>The company that hosts this service. [Location: to be confirmed.]</li>
-            <li>Anthropic (Claude) and OpenAI (ChatGPT), when UCESCO staff look your information up through an AI assistant. They process it outside Kenya. [Safeguards: to be confirmed.]</li>
         </ul>
         <p class="mt-1">UCESCO does not sell your information or use it for advertising.</p>
 
-        <h2 class="mb-1 mt-4 font-semibold text-slate-900">How long we keep it</h2>
-        <p>[To be decided.]</p>
-
         <h2 class="mb-1 mt-4 font-semibold text-slate-900">How we protect it</h2>
-        <p>Only signed-in UCESCO staff can see volunteers' information, and you see only your own. Passport numbers are encrypted, passwords are hashed, and sign-ins are rate-limited. Backups are [planned to be] encrypted.</p>
+        <p>Only signed-in UCESCO staff can see volunteers' information, and you see only your own. Passwords are hashed, and sign-ins are rate-limited.</p>
 
         <h2 class="mb-1 mt-4 font-semibold text-slate-900">Your rights</h2>
-        <p>Under section 26 of the Act you may be told how your information is used, see it, object to its use, and have it corrected or deleted. You may withdraw your consent for sensitive information at any time, on your profile: the information it covers is then deleted. Write to <a href="mailto:volunteer@ucesco.org" class="text-brand-700 hover:underline">volunteer@ucesco.org</a>. You can also complain to Kenya's Office of the Data Protection Commissioner (<a href="https://www.odpc.go.ke" class="text-brand-700 hover:underline" rel="noopener">odpc.go.ke</a>).</p>
+        <p>Under section 26 of the Act you may be told how your information is used, see it, object to its use, and have it corrected or deleted. You may withdraw your consent for sensitive information at any time, on your profile: the information it covers is then deleted. Write to <a href="mailto:volunteer@ucesco.org" class="text-brand-700 hover:underline">volunteer@ucesco.org</a>.</p>
     </article>
 {% endblock %}

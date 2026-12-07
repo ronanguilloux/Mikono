@@ -11,6 +11,7 @@ use App\Enum\Gender;
 use App\Portal\PortalStep;
 use App\Repository\SkillRepository;
 use App\Repository\SourceRepository;
+use App\Repository\VolunteerRepository;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -26,8 +27,6 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Image;
-use Symfony\Component\Validator\Constraints\Length;
-use Symfony\Component\Validator\Constraints\Regex;
 use Symfony\Component\Validator\Constraints\Valid;
 
 /**
@@ -36,13 +35,16 @@ use Symfony\Component\Validator\Constraints\Valid;
  * staff form's "Manage" links. The constraints and the empty_data rules match
  * VolunteerFormType's.
  *
- * Fields no step lists (notes, supervisor, driveFolderUrl, legacyRecord) are
- * never added, so a POST carrying them fails with "extra fields".
+ * Fields no step lists (notes, supervisor, driveFolderUrl, legacyRecord,
+ * passportNumber, passportExpiresOn, favouriteFood) are never added, so a
+ * POST carrying them fails with "extra fields".
  *
  * @extends AbstractType<Volunteer>
  */
 final class PortalSectionFormType extends AbstractType
 {
+    public function __construct(private readonly VolunteerRepository $volunteers) {}
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $step = $options['step'];
@@ -90,23 +92,29 @@ final class PortalSectionFormType extends AbstractType
                 'label' => 'Last name',
                 'attr' => ['autocomplete' => 'family-name'],
             ]),
-            // Day, month and year boxes rather than a date picker that opens
-            // on today: nobody should scroll back thirty years on a phone.
+            // Day, month-name and year lists rather than a date picker that
+            // opens on today: nobody should scroll back thirty years on a
+            // phone. Years run newest first, from seven years ago to 1945.
             'dateOfBirth' => $builder->add('dateOfBirth', DateType::class, [
                 'required' => false,
-                'widget' => 'text',
+                'widget' => 'choice',
+                'format' => 'dd MMMM yyyy',
+                'years' => range((int) new \DateTimeImmutable('today')->format('Y') - 7, 1945),
+                'placeholder' => ['day' => 'Day', 'month' => 'Month', 'year' => 'Year'],
                 'input' => 'datetime_immutable',
                 'label' => 'Date of birth',
-                'help' => 'For example 27 3 1998.',
+                'attr' => ['class' => 'flex gap-2'],
             ]),
             'nationality' => $builder->add('nationality', CountryType::class, [
                 'required' => false,
                 'placeholder' => '—',
+                'preferred_choices' => $this->topCountries(),
                 'label' => 'Nationality',
             ]),
             'countryOfResidence' => $builder->add('countryOfResidence', CountryType::class, [
                 'required' => false,
                 'placeholder' => '—',
+                'preferred_choices' => $this->topCountries(),
                 'label' => 'Country you live in',
                 'attr' => ['autocomplete' => 'country'],
             ]),
@@ -152,9 +160,10 @@ final class PortalSectionFormType extends AbstractType
                 'label' => 'Accommodation you would like',
                 'help' => 'For example host family, shared volunteer house, or your own arrangement.',
             ]),
-            'accommodationAddress' => $builder->add('accommodationAddress', TextType::class, [
+            'accommodationAddress' => $builder->add('accommodationAddress', TextareaType::class, [
                 'required' => false,
                 'label' => 'Where you will stay, if you already know',
+                'attr' => ['rows' => 3],
             ]),
             'profession' => $builder->add('profession', TextType::class, ['required' => false, 'label' => 'Profession or studies']),
             'employer' => $builder->add('employer', TextType::class, ['required' => false, 'label' => 'Employer']),
@@ -181,17 +190,12 @@ final class PortalSectionFormType extends AbstractType
                 'placeholder' => '—',
             ]),
             'motivation' => $builder->add('motivation', TextareaType::class, ['required' => false, 'label' => 'Why UCESCO?']),
-            'interests' => $builder->add('interests', TextareaType::class, [
-                'required' => false,
-                'label' => 'What would you like to work on?',
-                'help' => 'Please don\'t include health, religion or ethnicity.',
-            ]),
+            'interests' => $builder->add('interests', TextareaType::class, ['required' => false, 'label' => 'What would you like to work on?']),
             'hobbies' => $builder->add('hobbies', TextareaType::class, ['required' => false, 'label' => 'Hobbies']),
             'freeTimeActivities' => $builder->add('freeTimeActivities', TextareaType::class, [
                 'required' => false,
                 'label' => 'What would you like to do in your free time here?',
             ]),
-            'favouriteFood' => $builder->add('favouriteFood', TextType::class, ['required' => false, 'label' => 'Favourite food']),
             'sources' => $builder->add('sources', EntityType::class, [
                 'class' => Source::class,
                 'choice_label' => 'name',
@@ -208,25 +212,6 @@ final class PortalSectionFormType extends AbstractType
             'twitter' => $builder->add('twitter', TextType::class, ['required' => false, 'label' => 'Twitter / X']),
             'tiktok' => $builder->add('tiktok', TextType::class, ['required' => false, 'label' => 'TikTok']),
             'linkedin' => $builder->add('linkedin', TextType::class, ['required' => false, 'label' => 'LinkedIn']),
-            // Unmapped and never shown back in full: the controller encrypts it
-            // (ADR 0033), and a blank box keeps the number already on file.
-            'passportNumber' => $builder->add('passportNumber', TextType::class, [
-                'mapped' => false,
-                'required' => false,
-                'label' => 'Passport number',
-                'help' => $why('UCESCO registers volunteers with the authorities and books airport pickups. It is stored encrypted.'),
-                'attr' => ['autocomplete' => 'off', 'spellcheck' => 'false'],
-                'constraints' => [
-                    new Length(max: 20),
-                    new Regex(pattern: '/^[A-Za-z0-9 ]*$/', message: 'A passport number has letters and digits only.'),
-                ],
-            ]),
-            'passportExpiresOn' => $builder->add('passportExpiresOn', DateType::class, [
-                'required' => false,
-                'widget' => 'single_text',
-                'input' => 'datetime_immutable',
-                'label' => 'Passport expiry date',
-            ]),
             // Unmapped: re-encoded before it becomes a VolunteerPhoto (ADR 0032).
             // Listing the types in `accept` makes iOS convert HEIC to JPEG.
             'photo' => $builder->add('photo', FileType::class, [
@@ -246,5 +231,20 @@ final class PortalSectionFormType extends AbstractType
             ]),
             default => throw new \LogicException(sprintf('PortalStep lists "%s", which PortalSectionFormType does not know.', $field)),
         };
+    }
+
+    /**
+     * The fifteen countries volunteers most often live in, most common first,
+     * shown above the full list. The same count as /reports/origins.
+     *
+     * @return list<string>
+     */
+    private function topCountries(): array
+    {
+        $counts = $this->volunteers->countByCountryOfResidence();
+        unset($counts['']);
+        arsort($counts);
+
+        return array_map(strval(...), \array_slice(array_keys($counts), 0, 15));
     }
 }

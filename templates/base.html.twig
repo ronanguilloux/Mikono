@@ -73,6 +73,7 @@
                     {label: 'Usage', route: 'usage_index'},
                     {label: 'Connect an AI Agent', route: 'connect_ai_index'},
                     {label: 'Data map', route: 'datamap_index'},
+                    {label: 'Architecture', route: 'datamap_architecture'},
                     {label: 'Export database', route: 'database_export', download: true},
                 ]}]) %}
             {% endif %}
@@ -146,13 +147,15 @@
                 warning: 'bg-amber-50 text-amber-800',
                 success: 'bg-green-50 text-green-700',
             } %}
-            {% for label, messages in flashes %}
-                {% for message in messages %}
-                    <div class="mb-4 rounded-md p-3 text-sm {{ flash_styles[label]|default(flash_styles.success) }}" role="alert" aria-live="polite">
-                        {{ message }}
-                    </div>
+            <div class="{% block flashes_class %}{% endblock %}">
+                {% for label, messages in flashes %}
+                    {% for message in messages %}
+                        <div class="mb-4 rounded-md p-3 text-sm {{ flash_styles[label]|default(flash_styles.success) }}" role="alert" aria-live="polite">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
                 {% endfor %}
-            {% endfor %}
+            </div>
 
             {% block body %}{% endblock %}
         </main>

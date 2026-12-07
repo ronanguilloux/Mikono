@@ -6,6 +6,16 @@ see that folder's README for the rule). Newest entries first. Add a
 dated entry here whenever an item in
 [`next-steps.md`](next-steps.md) is completed and isn't ADR-worthy.
 
+## 2026-12-07 — Admin → Architecture page for the next maintainer
+
+`/admin/datamap/architecture`, listed under "Data map" in the Admin menu,
+does for developers what the Data map does for admins: a clickable
+infrastructure map (commit → CI → GHCR → server, the container, its volumes,
+cron, backups) and a software map (Caddy → kernel → the four firewalls →
+controllers → services → SQLite), then the environments, secrets, release and
+rollback, diagnosis, the traps and the quality gate. Static and hand-written;
+the two pages now share `templates/datamap/_page_styles.html.twig`.
+
 ## 2026-11-22 — "⚙ Manage" links on every form that picks from a Settings list
 
 Ronan validated the achievement-form pilot (entry below), so every other

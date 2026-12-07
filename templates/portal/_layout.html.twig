@@ -21,6 +21,9 @@
     </header>
 {% endblock %}
 
+{# Flashes are drawn by base.html.twig: keep them in the portal's column. #}
+{% block flashes_class %}mx-auto max-w-2xl{% endblock %}
+
 {% block body %}
     <div class="mx-auto max-w-2xl">
         {% block portal_body %}{% endblock %}

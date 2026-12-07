@@ -35,4 +35,28 @@ final class DataMapControllerTest extends WebTestCase
         self::assertSelectorTextContains('main h1', 'What the application keeps');
         self::assertSelectorExists('a[href="/admin/datamap"]');
     }
+
+    #[Test]
+    public function aRegularRoleUserIsForbiddenFromTheArchitecturePage(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(UserFactory::createOne(['roles' => ['ROLE_USER']]));
+
+        $client->request('GET', '/admin/datamap/architecture');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    #[Test]
+    public function anAdminCanReadTheArchitecturePage(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(UserFactory::new()->admin()->create());
+
+        $client->request('GET', '/admin/datamap/architecture');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main h1', 'How the application is built');
+        self::assertSelectorExists('a[href="/admin/datamap/architecture"]');
+    }
 }

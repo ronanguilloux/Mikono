@@ -80,6 +80,29 @@ class VolunteerAccountRepository extends ServiceEntityRepository implements Pass
         return array_fill_keys(array_map(static fn(array $row): int => (int) $row['volunteerId'], $rows), true);
     }
 
+    /**
+     * Accounts created since that day, newest first, with the stays and
+     * skills the profile checklist reads.
+     *
+     * @return list<VolunteerAccount>
+     */
+    public function findCreatedSince(\DateTimeImmutable $since): array
+    {
+        /** @var list<VolunteerAccount> $accounts */
+        $accounts = $this->createQueryBuilder('a')
+            ->addSelect('v', 'stay', 'skill')
+            ->join('a.volunteer', 'v')
+            ->leftJoin('v.stays', 'stay')
+            ->leftJoin('v.skills', 'skill')
+            ->where('a.createdAt >= :since')
+            ->setParameter('since', $since)
+            ->orderBy('a.createdAt', 'DESC')
+            ->getQuery()
+            ->getResult();
+
+        return $accounts;
+    }
+
     /** Accounts no staff member has opened yet: the nav's "new sign-ups". */
     public function countUnreviewed(): int
     {
