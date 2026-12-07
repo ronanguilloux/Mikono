@@ -19,8 +19,10 @@ as the rollback ([card](backlog/remove-old-mikono-volumes.md)).
 `deploy.sh` now refuses to start when the project's `db_data` volume is
 missing, so a renamed project can never come up on an empty database.
 Left alone: this log and `docs/brainstorm/` (history), the server's
-hostname `srv-mikono`, the old `mikono.guilloux.org` names in
-`hosting-plan.md`, and the GitHub repository `ronanguilloux/Mikono`.
+hostname `srv-mikono`, and the old `mikono.guilloux.org` names in
+`hosting-plan.md`. The GitHub repository was renamed to
+`ronanguilloux/volunteers.ucesco.org` the same day; the production image
+is named after the owner, not the repository, so deploys were unaffected.
 
 ## 2026-12-07 — Retired `deploy.mikono.guilloux.org`
 

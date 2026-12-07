@@ -197,7 +197,7 @@ Before moving on, confirm the two things this bootstrap assumes and
 Then, as `deploy`:
 
 ```bash
-git clone https://github.com/ronanguilloux/Mikono.git /opt/volunteers
+git clone https://github.com/ronanguilloux/volunteers.ucesco.org.git /opt/volunteers
 cd /opt/volunteers
 ```
 
