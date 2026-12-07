@@ -1,4 +1,4 @@
-.PHONY: help up down db_update oauth_keys data_map_snapshot quality cs-fix rector test e2e-test deploy backup fixtures docker_clean
+.PHONY: help up down db_update oauth_keys data_map_snapshot quality cs-fix rector test e2e-test deploy backup fixtures image_refresh docker_clean
 
 help: ## Show this help message
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -46,6 +46,10 @@ backup: ## Perform a hot backup of the SQLite database
 
 fixtures: ## Load development fixtures and reset the local schema
 	docker compose exec php bin/console foundry:load-fixtures --no-interaction
+
+image_refresh: ## Rebuild the dev image on the newest PHP/FrankenPHP base, then restart
+	docker compose build --pull --no-cache php
+	docker compose up -d --wait
 
 # Machine-wide. The running-stack check protects the dev image, and `volume prune`
 # stays without --all, which would make it delete unused named volumes such as the DB.
