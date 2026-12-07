@@ -1,6 +1,6 @@
 # 35. Host production in Kenya, with a provider that commits in writing to the Data Protection Act 2019
 
-Date: 2026-10-04
+Date: 2026-12-07
 
 ## Status
 
@@ -11,8 +11,9 @@ Proposed
 [ADR 0010](0010-build-in-ci-and-deploy-by-image-pull.md) settles how the
 image reaches a server. This ADR settles where production runs, what a
 provider must commit to before it is chosen, and who holds the contract.
-[ADR 0017](0017-host-production-on-gandicloud-vps-in-france.md) covers
-the temporary UAT box.
+Until then production runs on a GandiCloud VPS in France
+([ADR 0017](0017-host-production-on-gandicloud-vps-in-france.md)), which
+holds the real volunteer data and moves here.
 
 The main force is compliance with Kenya's Data Protection Act 2019 and its
 2021 Regulations
@@ -54,8 +55,8 @@ The technical forces are those of
 - **The image is amd64 only.** `build-image.yml` publishes `linux/amd64`
   (§2).
 - **Size.** §2 targets 2 vCPU / 2 GB, because a deploy briefly runs two
-  containers side by side. 1 GB was too small; 1 vCPU / 2 GB has worked on
-  UAT.
+  containers side by side. 1 GB was too small; 1 vCPU / 2 GB works for
+  production on Gandi (ADR 0017).
 - **Staff accounts are created over SSH** with `app:user:create`, since
   the app sends no email.
 
@@ -131,8 +132,10 @@ It runs the existing `docker compose` deployment unchanged.**
 - **Do not prepay a long term while the provider might still change.** A
   commitment billed after a move turns a cheap migration into a costly
   one.
-- **Real volunteer data goes only to this server.** UAT on Gandi holds
-  test records only and ends once production runs here (ADR 0017).
+- **Production moves here from Gandi.** It runs on Gandi in France with
+  the real volunteer data until this server is up (ADR 0017); then the
+  data moves here and the Gandi box and every copy of its data are
+  destroyed.
 
 ## Consequences
 
@@ -140,8 +143,8 @@ It runs the existing `docker compose` deployment unchanged.**
   - **The production server is no longer a transfer out of Kenya.**
     UCESCO needs no s.48 proof and no s.49(1) consent *because of the
     server*. Both still apply to anything else that leaves Kenya (ADR 0034
-    rule 3): UAT in France while it lasts, the off-site backup if its
-    destination is abroad, and any third-party service.
+    rule 3): production in France until it moves here, the off-site
+    backup if its destination is abroad, and any third-party service.
   - UCESCO's DPIA can state that the data stays in Kenya, backed by its
     processor's written commitment.
   - UCESCO, the controller, holds the contract with its processor and
@@ -166,8 +169,9 @@ It runs the existing `docker compose` deployment unchanged.**
   - **A written commitment is a claim, not a certification.** UCESCO keeps
     it in its DPIA file. It does not replace UCESCO's own duties under
     ADR 0034.
-  - **Production cannot go live until UCESCO opens the account.** The
-    contract and the payment are acts only UCESCO can perform.
+  - **Production cannot move to Kenya until UCESCO opens the account.**
+    The contract and the payment are acts only UCESCO can perform, and
+    until then production stays in France, a transfer (ADR 0017).
 - **Reversibility:** cheap. Moving to another box means a
   `docker compose pull` there, copying one SQLite file and changing one
   DNS record, and the restore drill in `deployment-plan.md` §7 rehearses
@@ -206,7 +210,8 @@ there is no SSH for `app:user:create`, and a custom domain in
 
 ### 3. GandiCloud VPS in France
 
-**Rejected for production; kept for temporary UAT only** (ADR 0017). It is
+**Rejected as the target; production runs there only until it moves here**
+(ADR 0017). It is
 cheap and already proven with the production image, but it is a transfer
 to France, with the same s.48 and s.49(1) burden as Alternative 1. In the
 maintainer's personal account it also keeps the UCESCO → maintainer →

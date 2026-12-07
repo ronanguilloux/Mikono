@@ -130,8 +130,8 @@
 
 <section aria-labelledby="h-env">
   <div class="prose">
-    <h2 id="h-env">Four environments, one image recipe</h2>
-    <p>All four build from the same <code>Dockerfile</code>, but they are not interchangeable: a command that works in one proves nothing about another.</p>
+    <h2 id="h-env">Three environments and the next production box, one image recipe</h2>
+    <p>All of them build from the same <code>Dockerfile</code>, but they are not interchangeable: a command that works in one proves nothing about another.</p>
   </div>
   <div class="tablewrap">
     <table>
@@ -139,8 +139,8 @@
       <tbody>
         <tr><td>Local dev<span class="adr">ADR 0003, 0044</span></td><td><code>make up</code>: <code>frankenphp_dev</code> target, <code>compose.override.yaml</code> bind-mounts the code, Xdebug available, worker restarts on file change. An optional gitignored <code>compose.local.yaml</code> serves a trusted mkcert certificate: then <code>COMPOSE_FILE</code> must name it.</td><td>Usually a <strong>copy of production</strong> (<code>make db_update</code>), with its passport key in <code>.env.dev.local</code>. <code>make fixtures</code> replaces it with the roster archive.</td><td>On a production copy, never create or reset a login: the file can travel back, and a reset changes a real person's password.</td></tr>
         <tr><td>CI<span class="adr">ADR 0010</span></td><td>GitHub Actions builds the dev image, then <code>docker run -v "$PWD:/app"</code>, with no compose at all.</td><td>Empty SQLite file, migrated by the entrypoint, then each test rolls back.</td><td>The mount hides everything the image built outside <code>vendor/</code> (<code>var/</code>, <code>assets/vendor/</code>), hence the explicit cache warm-up and Tailwind build steps. Reproduce a CI failure with that bare <code>docker run</code> on a clean clone, not with <code>docker compose exec</code>.</td></tr>
-        <tr><td>UAT<span class="adr">ADR 0017</span></td><td>GandiCloud VPS in Paris, 1 vCPU / 2 GB + 2 GB swap. Production compose files, pulled image.</td><td>Test records only. It is outside Kenya, so it must not hold real volunteers' data.</td><td>To be decommissioned once production is live in Kenya.</td></tr>
-        <tr><td>Production<span class="adr">ADR 0035</span></td><td>A Kenyan VPS, under a contract UCESCO holds, from a provider that commits in writing to the Data Protection Act. Same compose deployment, unchanged.</td><td>The real data. Backed up nightly.</td><td>Provider still being chosen: see the backlog card <code>choose-kenyan-production-host</code>.</td></tr>
+        <tr><td>Production<span class="adr">ADR 0017</span></td><td><code>volunteers.ucesco.org</code> (UCESCO's DNS) on a GandiCloud VPS in Paris, 1 vCPU / 2 GB + 2 GB swap. Production compose files, pulled image. No separate UAT.</td><td>The real data. Backed up nightly. It is outside Kenya, so every day it runs is a transfer under ADR 0034.</td><td>Temporary: moves to Kenya, then every copy in France is destroyed (backlog card <code>decommission-uat-on-gandi</code>).</td></tr>
+        <tr><td>Production, next<span class="adr">ADR 0035</span></td><td>A Kenyan VPS, under a contract UCESCO holds, from a provider that commits in writing to the Data Protection Act. Same compose deployment, unchanged; the move re-points the DNS records.</td><td>The Gandi database, restored with the same passport key.</td><td>Provider still being chosen: see the backlog card <code>choose-kenyan-production-host</code>.</td></tr>
       </tbody>
     </table>
   </div>
@@ -333,7 +333,7 @@
 
 <section aria-labelledby="h-open">
   <h2 id="h-open">Open infrastructure items</h2>
-  <p class="backstage">In <code>docs/project/backlog/</code>: <code>choose-kenyan-production-host</code>, <code>production-hostname-dns</code>, <code>off-site-encrypted-backups</code>, <code>decommission-uat-on-gandi</code>, <code>sqlite-wal-journal-mode</code>, <code>volunteer-password-reset-and-email</code> (no mail is sent by the app today). <code>docs/project/next-steps.md</code> has their order.</p>
+  <p class="backstage">In <code>docs/project/backlog/</code>: <code>choose-kenyan-production-host</code>, <code>off-site-encrypted-backups</code>, <code>decommission-uat-on-gandi</code>, <code>sqlite-wal-journal-mode</code>, <code>volunteer-password-reset-and-email</code> (no mail is sent by the app today). <code>docs/project/next-steps.md</code> has their order.</p>
 </section>
 
 <footer>State of the architecture as of 7 December 2026. Written by hand: an infrastructure, firewall or deployment change updates this page in the same change.</footer>

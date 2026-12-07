@@ -1,6 +1,6 @@
 # 0034. Comply with Kenya's Data Protection Act 2019 across every personal-data field, store and processor
 
-Date: 2026-12-05
+Date: 2026-12-07
 
 ## Status
 
@@ -13,10 +13,13 @@ the staff who log in, and the relatives a volunteer names as emergency
 contacts. The Data Protection Act 2019 (No. 24 of 2019) applies, because
 UCESCO is established in Kenya and processes the data there (s.4(b)(i)).
 Production is to be hosted in Kenya
-([ADR 0035](0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md)).
+([ADR 0035](0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md))
+and runs in France until then
+([ADR 0017](0017-host-production-on-gandicloud-vps-in-france.md)).
 This ADR covers only the Kenyan Act. It does not decide whether another
 law also applies to this processing, such as the GDPR (the maintainer
-works from France, and UAT is hosted there).
+works from France, and production is hosted there until it moves to
+Kenya).
 
 These facts drive the decision:
 
@@ -48,15 +51,14 @@ These facts drive the decision:
   ([ADR 0052](0052-let-volunteers-register-and-update-their-own-profile-through-a-separate-portal-firewall.md)).
   Volunteers who register there are told and asked in the app; those
   UCESCO enters itself are told and asked at onboarding.
-- **Where the data sits.** Production is to run on a VPS in Kenya, from a
+- **Where the data sits.** Production runs on a GandiCloud VPS in France,
+  in the maintainer's personal Gandi account, at `volunteers.ucesco.org`,
+  whose DNS UCESCO controls. It holds the real volunteer data, the legacy
+  import included (ADR 0017). It is to move to a VPS in Kenya, from a
   provider that commits in writing to the Act and to keeping the data in
-  Kenya, under an account UCESCO holds (ADR 0035). UAT runs on a
-  GandiCloud VPS in France until then. It holds test records only, a few
-  of them personal, and is destroyed with every copy of its data when it
-  ends
-  ([ADR 0017](0017-host-production-on-gandicloud-vps-in-france.md)). The
-  domain and DNS are in the maintainer's personal Gandi account. The
-  off-site backup is planned to be encrypted with `age`
+  Kenya, under an account UCESCO holds (ADR 0035); the Gandi box is then
+  destroyed with every copy of its data. The off-site backup is planned
+  to be encrypted with `age`
   ([`docs/brainstorm/08`](../brainstorm/08-off-site-encrypted-backups.md)),
   and its destination is preferably in Kenya.
 - **Claude reads the data.** An admin can connect Claude to a read-only
@@ -87,15 +89,17 @@ data against the Act and the ODPC's guidance follows the import
 
 **Roles.** UCESCO determines the purpose and means of the processing, so
 it is the **data controller** (s.2). The maintainer, who operates the app,
-the Kenyan provider that hosts production, and Anthropic, which receives
+the provider that hosts production, and Anthropic, which receives
 what Claude reads (rule 8), process personal data on UCESCO's behalf, so
 they are **data processors**. Each needs a written contract with UCESCO
 under which it acts only on UCESCO's instructions and is bound by UCESCO's
 obligations (s.42(2)(b)). A processor that processes
 personal data other than as instructed becomes a data controller for that
 processing (s.42(3)). The provider's contract carries its written
-commitment to the Act and to keeping the data in Kenya (ADR 0035). Gandi
-hosts only UAT, which holds test records only.
+commitment to the Act and to keeping the data in Kenya (ADR 0035). Gandi,
+which hosts production in France until then, has no contract with UCESCO:
+the VPS is in the maintainer's personal account, so the chain is UCESCO →
+maintainer → Gandi until production moves (ADR 0017).
 
 ### 1. The personal-data stores
 
@@ -172,9 +176,10 @@ necessity listed in s.48(c). **Sensitive personal data is processed out
 of Kenya only with the data subject's consent and confirmed safeguards**
 (s.49(1)).
 
-**The production server is not a transfer:** ADR 0035 hosts it in Kenya,
-with a provider that commits in writing to keeping the data there. A
-move abroad would bring it under this rule.
+**The production server is a transfer while it runs in France** (ADR
+0017). It stops being one when it moves to Kenya under ADR 0035, with a
+provider that commits in writing to keeping the data there. A later move
+abroad would bring it back under this rule.
 
 Whatever personal data still leaves Kenya may do so only while both are
 true:
@@ -194,8 +199,8 @@ true:
 
 What this covers:
 
-- **UAT in France, while it lasts.** It holds test records only, a few of
-  them personal, never real volunteer data, and is destroyed with every
+- **Production in France, until it moves to Kenya.** It holds the real
+  volunteer data, sensitive data included, and is destroyed with every
   copy when production runs in Kenya (ADR 0017).
 - **The off-site backup, if its destination is abroad.** A destination in
   Kenya is preferred. Abroad, an `age`-encrypted file whose key the
@@ -455,10 +460,11 @@ them:
   days before the processing (s.31(5)). UCESCO screens Mikono's processing
   against that test and keeps the result.
 - **Transfer proof and consents** (rule 3).
-- **Ownership of the domain and DNS**, which are in the maintainer's
-  personal Gandi account (ADR 0017), **and of the production hosting
-  account**, which is UCESCO's, with the Kenyan provider, never the
-  maintainer's (ADR 0035).
+- **Ownership of the domain and DNS**, which are UCESCO's
+  (`volunteers.ucesco.org`), **and of the production hosting account**,
+  which is the maintainer's personal Gandi account while production runs
+  in France (ADR 0017), and UCESCO's, with the Kenyan provider, never the
+  maintainer's, once it moves (ADR 0035).
 
 **Automated decisions and commercial use.** Mikono takes no decision based
 solely on automated processing (s.35) and makes no commercial use of
@@ -514,12 +520,13 @@ ADR 0032.
 
 ### 2. Host production abroad and carry the transfer under rule 3
 
-**Rejected.** A server in South Africa or France would be a transfer for
-as long as it runs: UCESCO would keep s.48 proof of safeguards and gather
-s.49(1) consent for every sensitive field, indefinitely, with no data
-protection officer to own the file. ADR 0035 keeps production in Kenya
-instead. Rule 3 stays the general rule for whatever else leaves Kenya, and
-rules 6 and 7 apply wherever the data sits.
+**Rejected as the lasting arrangement.** A server in South Africa or
+France is a transfer for as long as it runs: UCESCO would keep s.48 proof
+of safeguards and gather s.49(1) consent for every sensitive field,
+indefinitely, with no data protection officer to own the file. ADR 0035
+moves production to Kenya instead; the server in France (ADR 0017) carries
+that burden only until then. Rule 3 stays the general rule for whatever
+else leaves Kenya, and rules 6 and 7 apply wherever the data sits.
 
 ### 3. Rely on the s.45(a) not-for-profit ground for sensitive data
 

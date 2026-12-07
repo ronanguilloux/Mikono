@@ -1,6 +1,6 @@
 # 0037. Record a volunteer's gender for accommodation pairing
 
-Date: 2026-10-31
+Date: 2026-12-07
 
 ## Status
 
@@ -18,8 +18,10 @@ Sex is sensitive personal data under Kenya's Data Protection Act 2019
 [ADR 0034](0034-comply-with-kenyas-data-protection-act-2019.md), rule 2).
 Production is to be hosted in Kenya
 ([ADR 0035](0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md)),
-so the server needs no s.49(1) consent. Any processing of a sensitive
-field outside Kenya does (ADR 0034, rule 3).
+where the server needs no s.49(1) consent. Until then it runs in France
+([ADR 0017](0017-host-production-on-gandicloud-vps-in-france.md)),
+and any processing of a sensitive field outside Kenya, that server
+included, does (ADR 0034, rule 3).
 
 ## Decision
 

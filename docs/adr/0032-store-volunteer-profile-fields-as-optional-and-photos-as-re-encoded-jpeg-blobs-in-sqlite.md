@@ -1,6 +1,6 @@
 # 32. Store volunteer profile fields as optional and photos as re-encoded JPEG blobs in SQLite
 
-Date: 2026-10-04
+Date: 2026-12-07
 
 ## Status
 
@@ -30,8 +30,10 @@ These facts drive the decision:
   ([ADR 0034](0034-comply-with-kenyas-data-protection-act-2019.md)).
   Production is to be hosted in Kenya
   ([ADR 0035](0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md)),
-  so the server is not a transfer; a copy that leaves Kenya, such as an off-site
-  backup abroad, is one under ADR 0034 rule 3. A phone photo carries EXIF
+  where the server is not a transfer; until then it runs in France
+  ([ADR 0017](0017-host-production-on-gandicloud-vps-in-france.md)),
+  which is one. A copy that leaves Kenya, such as an off-site backup
+  abroad, is one too under ADR 0034 rule 3. A phone photo carries EXIF
   metadata, including GPS coordinates. Nothing in this ADR depends on
   which country hosts the server.
 - **Not every field applies to every volunteer.** A Kenyan volunteer has

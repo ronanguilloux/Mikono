@@ -37,9 +37,8 @@ volunteer who tries to sign up, lands on the Volunteer Manager.
   - whether "Sign in with Google / Apple" is worth adding, and what it costs
     (an OAuth client per vendor, and each vendor learns who uses the portal).
 - A transactional email provider that lands in Gmail and iCloud inboxes:
-  SPF, DKIM and DMARC records on the sending domain, which needs the
-  hostname and DNS work
-  ([production-hostname-dns](production-hostname-dns.md)). Its data
+  SPF, DKIM and DMARC records on the sending domain, which UCESCO adds
+  to the `ucesco.org` DNS (the app is at `volunteers.ucesco.org`). Its data
   processing terms are checked against ADR 0034 rule 8, since it receives
   volunteers' emails.
 - "Forgot your password?" on `/login` and in `/join`'s "already known"

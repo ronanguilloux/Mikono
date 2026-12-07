@@ -16,8 +16,11 @@ states **in writing** that it complies with Kenya's Data Protection Act
 2019 and keeps the data in Kenya
 ([ADR 0035](../../adr/0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md)).
 Keeping the data in Kenya is what UCESCO's DPIA rests on: the production
-server is then no transfer out of Kenya. The provider isn't chosen yet,
-and until a box exists the production hostname has nothing to point at.
+server is then no transfer out of Kenya. The provider isn't chosen yet.
+Meanwhile production runs on the Gandi box in France, at
+`volunteers.ucesco.org`
+([ADR 0017](../../adr/0017-host-production-on-gandicloud-vps-in-france.md)),
+and every day there is a transfer out of Kenya.
 
 The maintainer names **Servercore** and **Skyhost Kenya** as providers
 that state DPA 2019 compliance explicitly. Outside-agent research added
@@ -66,9 +69,9 @@ questions.
   the date of the first deploy. These go there, never in this public
   repo.
 
-The production hostname itself stays with
-[`production-hostname-dns`](production-hostname-dns.md). This card ends
-at a box that serves the app on a throwaway name.
+This card ends at a box that serves the app on a throwaway name. Moving
+the data and `volunteers.ucesco.org` onto it is
+[`decommission-uat-on-gandi`](decommission-uat-on-gandi.md).
 
 ## Notes & links
 

@@ -55,7 +55,7 @@ drafts and maintains these.
 | [0013](0013-record-every-escort-on-an-activity.md) | Record every escort on an activity, not just one | Accepted |
 | [0014](0014-make-a-volunteers-last-name-optional.md) | Make a volunteer's last name optional | Accepted |
 | [0016](0016-admit-nodejs-as-a-test-dependency-not-as-application-code.md) | Node.js as a test dependency and ancillary tool, never as application code | Accepted |
-| [0017](0017-host-production-on-gandicloud-vps-in-france.md) | Host UAT on GandiCloud VPS in France | Proposed |
+| [0017](0017-host-production-on-gandicloud-vps-in-france.md) | Host production on a GandiCloud VPS in France until it moves to Kenya | Accepted |
 | [0020](0020-keep-sessions-on-the-database-volume-in-files.md) | Keep sessions on the database volume, in files | Accepted |
 | [0021](0021-read-usage-from-an-in-app-usage-screen-over-the-caddy-access-log.md) | Usage from the Caddy access log, read in an in-app `/usage` screen | Accepted |
 | [0022](0022-split-next-steps-into-backlog-cards-and-a-thin-index.md) | Open work as per-item backlog cards behind a thin ordered index | Accepted |

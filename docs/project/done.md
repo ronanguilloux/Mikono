@@ -6,6 +6,16 @@ see that folder's README for the rule). Newest entries first. Add a
 dated entry here whenever an item in
 [`next-steps.md`](next-steps.md) is completed and isn't ADR-worthy.
 
+## 2026-12-07 — Production answers at volunteers.ucesco.org
+
+UCESCO pointed `volunteers.ucesco.org` (A and AAAA) at the Gandi box;
+`SERVER_NAME` and `DEFAULT_URI` were switched in `deploy.env`, and Caddy
+got a Let's Encrypt certificate over HTTP-01 on IPv4 and IPv6. The Gandi
+box is now production until the move to Kenya:
+[ADR 0017](../adr/0017-host-production-on-gandicloud-vps-in-france.md).
+AI connections registered against the old `DEFAULT_URI` are reconnected
+once from Admin → Connect an AI Agent.
+
 ## 2026-12-07 — Admin → Architecture page for the next maintainer
 
 `/admin/datamap/architecture`, listed under "Data map" in the Admin menu,

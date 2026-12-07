@@ -1,6 +1,6 @@
 # 0044. Allow syncing the production database to local development environments using a dedicated script
 
-Date: 2026-10-18
+Date: 2026-12-07
 
 ## Status
 
@@ -158,10 +158,10 @@ to production as a whole file.** Each upload follows every rule below:
 
 ## Alternatives considered
 
-### 1. Debug strictly in production or a remote UAT mirror
+### 1. Debug strictly in production or a remote mirror
 
 **Rejected.** Debugging directly in production disrupts the VM's daily
-work and risks accidental data corruption. A remote UAT mirror in Kenya
+work and risks accidental data corruption. A remote mirror in Kenya
 costs infrastructure, is slow to refresh, and keeps the maintainer away
 from local IDE integrations and profiling tools. It remains the
 mandatory fallback if cross-border consent is missing.

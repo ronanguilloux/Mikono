@@ -97,11 +97,12 @@ the `frankenphp_dev` stage only.
 
 ### The name: a subdomain of `guilloux.org` (decided 2026-09-04)
 
-> **Superseded for production on 2026-09-05, still correct for UAT.**
-> `deploy.mikono.guilloux.org` is not a throwaway: it is the **UAT
-> environment** where UCESCO accepts the app, and it stays. Production
-> will run under a **UCESCO subdomain** instead, pending the meeting with
-> Nickson in September 2026 — see [`next-steps.md`](next-steps.md).
+> **Superseded on 2026-12-07.** Production runs at
+> **`volunteers.ucesco.org`**, a UCESCO subdomain whose A and AAAA records
+> UCESCO points at the box; for now that box is the Gandi VPS
+> ([ADR 0017](../adr/0017-host-production-on-gandicloud-vps-in-france.md)).
+> `deploy.mikono.guilloux.org`, the name the box was brought up on, is
+> retired after the switchover.
 > `mikono.guilloux.org` was never created and probably will not be. The
 > mechanics below still apply to whichever name production ends up with;
 > what changes is that the record is UCESCO's to create, not ours, and
@@ -116,8 +117,7 @@ DNS records and no money.
 - `SERVER_NAME=mikono.guilloux.org` — the real one. An A record at the
   server's IPv4, plus AAAA if the VPS has IPv6.
 - `SERVER_NAME=deploy.mikono.guilloux.org` — the throwaway the box is
-  *brought up* on, per
-  [`backlog/production-hostname-dns.md`](backlog/production-hostname-dns.md).
+  *brought up* on.
   It exists
   to keep Let's Encrypt's five-duplicate-certificates-per-week budget off
   the real hostname while the first deploy is still error-prone. Delete
@@ -613,8 +613,7 @@ answered on its own terms rather than assumed away.
   ([`deployment-plan.md`](deployment-plan.md) §10), and the rest of it
   happens on the production box itself, brought up on a throwaway
   DuckDNS hostname with no real data before the real domain is pointed
-  at it. See
-  [`backlog/production-hostname-dns.md`](backlog/production-hostname-dns.md).
+  at it.
   What the disposable box would have added beyond the rehearsal
   was a control variable — a server known to be good, so a failure could
   only be the runbook's — and that is worth less than it looks here,

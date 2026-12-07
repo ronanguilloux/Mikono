@@ -1,6 +1,6 @@
 # 10. Build the production image in CI and deploy by pulling it
 
-Date: 2026-10-04
+Date: 2026-12-07
 
 ## Status
 
@@ -18,9 +18,12 @@ was a bypassable local hook.
 SQLite means one machine and one container, so this is a single-server
 deployment with no orchestration
 ([`hosting-plan.md`](../project/hosting-plan.md)). The open question is where
-the image is built and how it reaches the server. Production is to be
-hosted in Kenya under
-[ADR 0035](0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md).
+the image is built and how it reaches the server. Production runs on a
+GandiCloud VPS in France
+([ADR 0017](0017-host-production-on-gandicloud-vps-in-france.md))
+until it is hosted in Kenya under
+[ADR 0035](0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md);
+both use this deploy path.
 
 ## Decision
 

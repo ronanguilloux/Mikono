@@ -1,6 +1,6 @@
 # 0028. Record login attempts, with identifier and IP, for 90 days, admin-only
 
-Date: 2026-12-05
+Date: 2026-12-07
 
 ## Status
 
@@ -25,7 +25,10 @@ cannot say who signs in, or who fails to:
 Other constraints: the repo is public, the app is used by a handful of
 UCESCO colleagues, and production is to be hosted in Kenya
 ([ADR 0035](0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md)),
-so the table does not leave Kenya with the server. This is personal data.
+so the table will not leave Kenya with the server; until then it sits in
+France with the rest of production
+([ADR 0017](0017-host-production-on-gandicloud-vps-in-france.md)).
+This is personal data.
 
 ## Decision
 

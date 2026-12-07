@@ -1,6 +1,6 @@
 # 33. Encrypt passport numbers at rest with a runtime sodium key
 
-Date: 2026-10-11
+Date: 2026-12-07
 
 ## Status
 
@@ -26,9 +26,11 @@ The number needs its own decision, for these reasons:
   file itself has left the server.
 - **Hosting.** Production is to be hosted in Kenya
   ([ADR 0035](0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md)),
-  so the server raises no cross-border transfer question. Protection at rest
-  still matters, because backups leave the server either way, and an
-  off-site copy abroad is a transfer under
+  where the server raises no cross-border transfer question; until then it
+  runs in France
+  ([ADR 0017](0017-host-production-on-gandicloud-vps-in-france.md)),
+  which does. Protection at rest matters either way, because backups
+  leave the server, and an off-site copy abroad is a transfer under
   [ADR 0034](0034-comply-with-kenyas-data-protection-act-2019.md) rule 3.
   This decision holds whichever country hosts the server.
 

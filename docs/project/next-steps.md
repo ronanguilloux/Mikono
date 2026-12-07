@@ -1,6 +1,6 @@
 # Next steps
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-07
 
 An **index**, not a list of items. Every open item is a card in
 [`backlog/`](backlog/); this file holds only links to them, ordered, in
@@ -20,18 +20,18 @@ ready to open and work.
 
 ## Now
 
-Three things gate real volunteer data landing on a server, and the
-hostname is the one that isn't ours to solve.
+Production runs on the Gandi box in France for now, at
+`volunteers.ucesco.org`; these move it to Kenya and settle UCESCO's side
+of the DPA.
 
 1. [Choose a Kenyan production host that commits to the DPA 2019, and stand production up on it](backlog/choose-kenyan-production-host.md)
 2. [An encrypted off-site copy of the backups](backlog/off-site-encrypted-backups.md)
 3. [Meet Nickson about the production hostname and DNS](backlog/nickson-meeting-dns-and-hosting.md)
-4. [A production hostname that resolves](backlog/production-hostname-dns.md) — **B**
-5. [UCESCO's data-protection paperwork under the Kenya DPA](backlog/dpa-governance-for-ucesco.md) — **B**
-6. [A privacy notice and a consent record for volunteers](backlog/volunteer-privacy-notice-and-consent.md) — **G**
-7. [Volunteers reset a forgotten password by email, and claim an imported record](backlog/volunteer-password-reset-and-email.md) — **D**
-8. [File UCESCO's authority and Anthropic's terms for the Claude connection](backlog/claude-connection-paperwork.md) — **B**
-9. [File UCESCO's authority and OpenAI's terms for the ChatGPT connection](backlog/chatgpt-connection-paperwork.md) — **B**
+4. [UCESCO's data-protection paperwork under the Kenya DPA](backlog/dpa-governance-for-ucesco.md) — **B**
+5. [A privacy notice and a consent record for volunteers](backlog/volunteer-privacy-notice-and-consent.md) — **G**
+6. [Volunteers reset a forgotten password by email, and claim an imported record](backlog/volunteer-password-reset-and-email.md) — **D**
+7. [File UCESCO's authority and Anthropic's terms for the Claude connection](backlog/claude-connection-paperwork.md) — **B**
+8. [File UCESCO's authority and OpenAI's terms for the ChatGPT connection](backlog/chatgpt-connection-paperwork.md) — **B**
 
 ## Next
 

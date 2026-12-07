@@ -1,6 +1,6 @@
 # 21. Answer usage questions from the Caddy access log, read in an in-app `/usage` screen
 
-Date: 2026-12-06
+Date: 2026-12-07
 
 ## Status
 
@@ -28,8 +28,10 @@ Four facts decide it:
   Portal pages, logged out or in, show up in `/usage` like any route.
   Production is to be hosted in Kenya under
   [ADR 0035](0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md),
-  so the server is not a transfer. Sending the data to a US provider would
-  be one, under
+  where the server is not a transfer; until then it runs in France
+  ([ADR 0017](0017-host-production-on-gandicloud-vps-in-france.md)),
+  a transfer that ends with the move. Sending the data to a US provider
+  would add one with no end, under
   [ADR 0034](0034-comply-with-kenyas-data-protection-act-2019.md) rule 3.
 - **The app has one regular user.** Funnels, audiences and attribution —
   GA4's strengths — have nothing to work on.

@@ -37,20 +37,21 @@ own this. The maintainer can prepare the drafts.
     written commitment to DPA 2019 compliance and to keeping the data in
     Kenya
     ([ADR 0035](../../adr/0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md)).
-- **Transfer file:** the production server is no transfer, because it is
-  in Kenya. UCESCO keeps a one-page note on anything that does leave
-  Kenya, covering the safeguards (s.48(a)): UAT in France while it lasts
-  (test data only,
-  [`decommission-uat-on-gandi`](decommission-uat-on-gandi.md)), and the
+- **Transfer file:** UCESCO keeps a one-page note on anything that leaves
+  Kenya, covering the safeguards (s.48(a)). Today that includes the
+  production server itself, in France until the move
+  ([ADR 0017](../../adr/0017-host-production-on-gandicloud-vps-in-france.md),
+  [`decommission-uat-on-gandi`](decommission-uat-on-gandi.md)), with the
+  s.49(1) consent question for sensitive data while it lasts; and the
   off-site backup if its destination is abroad.
 - **DPIA screening:** a short written check of whether the processing is
   "likely to result in high risk" (s.31). If it is, the DPIA goes to the
   Data Commissioner 60 days before processing (s.31(5)).
 - **Account ownership:** the production server is in UCESCO's own account
-  with the Kenyan provider ([ADR 0035](../../adr/0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md)), and the production hostname is a UCESCO
-  subdomain. Tracked in
-  [`choose-kenyan-production-host`](choose-kenyan-production-host.md)
-  and [`production-hostname-dns`](production-hostname-dns.md).
+  with the Kenyan provider ([ADR 0035](../../adr/0035-host-production-on-a-compute-engine-e2-small-in-johannesburg.md)). Tracked in
+  [`choose-kenyan-production-host`](choose-kenyan-production-host.md).
+  The hostname is already UCESCO's: `volunteers.ucesco.org`, since
+  2026-12-07.
 
 ## Notes & links
 

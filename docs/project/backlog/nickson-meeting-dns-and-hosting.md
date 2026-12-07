@@ -25,13 +25,14 @@ account is the other half
 ## Done when
 
 The meeting has happened, the answers below are written into this card,
-and [`production-hostname-dns`](production-hostname-dns.md) and
-[`choose-kenyan-production-host`](choose-kenyan-production-host.md) are unblocked or
-re-scoped accordingly.
+and [`choose-kenyan-production-host`](choose-kenyan-production-host.md)
+is unblocked or re-scoped accordingly.
 
 ## Notes & links
 
-**Ask about the name and the DNS:**
+**Ask about the name and the DNS.** The name is settled: UCESCO pointed
+`volunteers.ucesco.org` (A and AAAA) at the box on 2026-12-07. The
+turnaround question below still matters for the move to Kenya.
 
 - What is the parent domain, who administers its DNS, and can they add a
   subdomain pointing at an IP we control? A `CNAME` is fine if an A/AAAA
