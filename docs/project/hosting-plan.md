@@ -101,8 +101,8 @@ the `frankenphp_dev` stage only.
 > **`volunteers.ucesco.org`**, a UCESCO subdomain whose A and AAAA records
 > UCESCO points at the box; for now that box is the Gandi VPS
 > ([ADR 0017](../adr/0017-host-production-on-gandicloud-vps-in-france.md)).
-> `deploy.mikono.guilloux.org`, the name the box was brought up on, is
-> retired after the switchover.
+> `deploy.mikono.guilloux.org`, the name the box was brought up on, was
+> retired on 2026-12-07.
 > `mikono.guilloux.org` was never created and probably will not be. The
 > mechanics below still apply to whichever name production ends up with;
 > what changes is that the record is UCESCO's to create, not ours, and
@@ -637,14 +637,9 @@ answered on its own terms rather than assumed away.
   The coherent end state is a UCESCO-held name, and a `.co.ke` at a few
   hundred shillings against the hosting bill (§5) is rounding error.
 
-  **This is now moving, and in the right direction.** Production will run
-  under a **UCESCO subdomain** rather than under `guilloux.org` at all —
-  pending feasibility, to be settled with Nickson, UCESCO's technical
-  contact, in September 2026 (see [`next-steps.md`](next-steps.md)).
-  `deploy.mikono.guilloux.org` stays as the UAT environment, so the
-  maintainer's personal domain keeps serving the box UCESCO tests
-  against, not the one holding their volunteers' data. That retires the
-  domain half of this dependency; the VPS itself remains in a personal
+  **The domain half is settled.** Since 2026-12-07 production runs at
+  `volunteers.ucesco.org`, a UCESCO subdomain, and nothing is served
+  under `guilloux.org` any more. The VPS itself remains in a personal
   Gandi account, which is the half still open, and both are recorded in
   ADR 0017's Consequences.
 - **SQLite journal mode.** The database runs in SQLite's default

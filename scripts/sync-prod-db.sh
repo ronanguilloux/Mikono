@@ -16,7 +16,7 @@
 #
 set -euo pipefail
 
-REMOTE_HOST="deploy@deploy.mikono.guilloux.org"
+REMOTE_HOST="deploy@volunteers.ucesco.org"
 REMOTE_DIR="/opt/mikono"
 LOCAL_TMP_DIR="./var/tmp"
 DB_ENV="dev"

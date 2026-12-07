@@ -12,10 +12,10 @@ git push
 gh run list --workflow=build-image.yml --limit 1
 
 # 3. deploy - always use deploy@
-ssh deploy@deploy.mikono.guilloux.org 'cd /opt/mikono && ./scripts/deploy.sh'
+ssh deploy@volunteers.ucesco.org 'cd /opt/mikono && ./scripts/deploy.sh'
 
 # 4. Upsert an admin user
-ssh deploy@deploy.mikono.guilloux.org 'cd /opt/mikono && docker compose --env-file deploy.env -f compose.yaml -f compose.prod.yaml exec php bin/console app:user:create  --email=me@domain.org --full-name="My Full Name" --admin --password=XXXYYYZZZ'
+ssh deploy@volunteers.ucesco.org 'cd /opt/mikono && docker compose --env-file deploy.env -f compose.yaml -f compose.prod.yaml exec php bin/console app:user:create  --email=me@domain.org --full-name="My Full Name" --admin --password=XXXYYYZZZ'
 
 ```
 
@@ -408,7 +408,7 @@ running it owns the checkout. Worth a `Host` entry on the workstation
 too, so the name alone is enough:
 
 ```text
-Host deploy.mikono.guilloux.org
+Host volunteers.ucesco.org
     User deploy
 ```
 

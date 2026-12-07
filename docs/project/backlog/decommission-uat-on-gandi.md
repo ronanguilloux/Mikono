@@ -31,7 +31,6 @@ of Kenya. **Blocked on** a Kenyan box serving the app on a throwaway name
   - any off-site copy of it, and the crypt key that went with it;
   - any copy on a maintainer's machine taken before the move.
 - The VPS is deleted in the Gandi console, with its disks and snapshots.
-- The `deploy.mikono.guilloux.org` DNS record is removed, if still there.
 - `server.local.md` says the box is gone, with the date.
 - A dated entry in [`../done.md`](../done.md) lists what was destroyed.
   ADR 0017 is deleted or rewritten, via `adr-scribe`.

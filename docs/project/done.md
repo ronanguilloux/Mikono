@@ -6,6 +6,15 @@ see that folder's README for the rule). Newest entries first. Add a
 dated entry here whenever an item in
 [`next-steps.md`](next-steps.md) is completed and isn't ADR-worthy.
 
+## 2026-12-07 — Retired `deploy.mikono.guilloux.org`
+
+Dropped from `SERVER_NAME` in the server's `deploy.env` and redeployed:
+the old name now fails the TLS handshake. `make deploy`,
+`scripts/sync-prod-db.sh` and the runbook SSH to
+`deploy@volunteers.ucesco.org` instead, which follows production when
+UCESCO re-points the name to Kenya. The two `deploy.mikono` records at
+Gandi LiveDNS go with it.
+
 ## 2026-12-07 — Production answers at volunteers.ucesco.org
 
 UCESCO pointed `volunteers.ucesco.org` (A and AAAA) at the Gandi box;
