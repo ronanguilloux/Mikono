@@ -594,6 +594,23 @@ class Volunteer implements Authored
         return $missing;
     }
 
+    /**
+     * The volunteer's own /profile checklist: the profile fields above, plus
+     * `stay` while they have none. Also what makes a portal application
+     * incomplete on the staff home screen.
+     *
+     * @return list<string>
+     */
+    public function missingChecklistItems(): array
+    {
+        $missing = $this->missingProfileFields();
+        if ($this->stays->isEmpty()) {
+            $missing[] = 'stay';
+        }
+
+        return $missing;
+    }
+
     public function getPrivacyNoticeAcknowledgedAt(): ?\DateTimeImmutable
     {
         return $this->privacyNoticeAcknowledgedAt;

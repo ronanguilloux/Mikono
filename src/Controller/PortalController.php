@@ -150,10 +150,7 @@ final class PortalController extends AbstractController
         $account = $this->account();
         $volunteer = $account->getVolunteer();
 
-        $missing = $volunteer->missingProfileFields();
-        if ($volunteer->getStays()->isEmpty()) {
-            $missing[] = 'stay';
-        }
+        $missing = $volunteer->missingChecklistItems();
         $sectionsDone = [];
         foreach (PortalStep::cases() as $step) {
             $sectionsDone[$step->value] = match ($step) {
