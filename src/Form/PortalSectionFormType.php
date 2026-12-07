@@ -131,7 +131,7 @@ final class PortalSectionFormType extends AbstractType
                 'mapped' => false,
                 'required' => false,
                 'data' => $volunteer->hasSensitiveDataConsent(),
-                'label' => 'I agree that UCESCO may keep my gender and my emergency contacts, and that staff may read them through an AI assistant that processes data outside Kenya.',
+                'label' => 'I agree that UCESCO may keep my gender and my emergency contacts.',
                 'help' => 'Kenyan law treats both as sensitive. You can leave them empty, or untick this later: they are then deleted.',
             ]),
             'gender' => $builder->add('gender', EnumType::class, [
