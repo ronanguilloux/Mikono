@@ -1,0 +1,404 @@
+{% extends 'base.html.twig' %}
+
+{# Hand-written: an infrastructure, firewall or deployment change updates this page in the same change. #}
+
+{% block title %}Architecture — UCESCO Volunteer Manager{% endblock %}
+
+{% block stylesheets %}
+{{ include('datamap/_map_styles.html.twig') }}
+{{ include('datamap/_page_styles.html.twig') }}
+{% verbatim %}
+<style>
+.datamap-map .ent.frame rect{fill:var(--ground);stroke-dasharray:none}
+.datamap-map .ent.frame .t{font-size:19px}
+.datamap .stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.datamap .stack div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.datamap .stack b{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.datamap .stack span{font-size:.95rem}
+.datamap ol.steps{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:10px;max-width:80ch}
+.datamap pre{margin:6px 0 0;padding:10px 12px;background:var(--ground);border:1px solid var(--line);border-radius:8px;overflow-x:auto;font-family:var(--mono);font-size:.82rem;line-height:1.5;color:var(--ink)}
+.datamap td code{white-space:nowrap}
+.datamap ol.steps li{min-width:0}
+.datamap .rule code,.datamap .backstage code,.datamap .detail{overflow-wrap:anywhere}
+</style>
+{% endverbatim %}
+{% endblock %}
+
+{% block body %}
+{% verbatim %}
+<div class="datamap wrap">
+
+<header>
+  <span class="eyebrow">Mikono · for the next maintainer</span>
+  <h1>How the application is built, hosted and deployed</h1>
+  <p class="lede prose">Two maps: where the application runs and how a change reaches it, then what happens to a request inside it. Click a box to see what it is, where it is configured and what bites. The reasons behind each choice are the ADRs in <code>docs/adr/</code>; the day-to-day conventions are in <code>CLAUDE.md</code>.</p>
+  <p class="aside">For non-developers: what the application stores is on the <a href="/admin/datamap">Data map</a>.</p>
+</header>
+
+<section aria-labelledby="h-infra" data-arch="php">
+  <div class="prose">
+    <h2 id="h-infra">Infrastructure: from a commit to a running server</h2>
+    <p>One container on one small server. No database server, no queue, no cache server, no CDN: FrankenPHP is the web server and the PHP runtime at once, and SQLite is a file on a Docker volume. The server never builds anything; it pulls the image CI built.</p>
+  </div>
+
+  <div class="chips" role="group" aria-label="Choose a piece of infrastructure">
+    <button class="chip" data-pick="dev" aria-pressed="false">Developer machine</button>
+    <button class="chip" data-pick="github" aria-pressed="false">GitHub repository</button>
+    <button class="chip" data-pick="actions" aria-pressed="false">GitHub Actions</button>
+    <button class="chip" data-pick="ghcr" aria-pressed="false">Image registry</button>
+    <button class="chip" data-pick="server" aria-pressed="false">Server</button>
+    <button class="chip" data-pick="php" aria-pressed="true">php container</button>
+    <button class="chip" data-pick="cron" aria-pressed="false">Host cron</button>
+    <button class="chip" data-pick="dbdata" aria-pressed="false">db_data</button>
+    <button class="chip" data-pick="logdata" aria-pressed="false">log_data</button>
+    <button class="chip" data-pick="caddydata" aria-pressed="false">caddy_data</button>
+    <button class="chip" data-pick="backups" aria-pressed="false">Backups</button>
+    <button class="chip" data-pick="checkout" aria-pressed="false">/opt/mikono</button>
+    <button class="chip" data-pick="staff" aria-pressed="false">Staff</button>
+    <button class="chip" data-pick="volunteer" aria-pressed="false">Volunteers</button>
+    <button class="chip" data-pick="ai" aria-pressed="false">Claude / ChatGPT</button>
+    <button class="chip" data-pick="none" aria-pressed="false">Show all</button>
+  </div>
+
+  <div class="datamap-map"><div class="diagram"><div class="diagram-scroll">
+    <svg viewBox="0 0 960 660" role="img" aria-labelledby="infra-title infra-desc">
+      <title id="infra-title">Mikono infrastructure diagram</title>
+      <desc id="infra-desc">A developer pushes to a public GitHub repository. GitHub Actions runs the quality checks and tests, then publishes the production image to GitHub Container Registry. On the server, deploy.sh backs up the database, pulls the image and restarts the single php container, which runs FrankenPHP: Caddy and PHP in one process. The container writes the SQLite database and sessions to the db_data volume, its access log to log_data and its TLS certificates to caddy_data. Host cron runs a nightly backup into /opt/mikono/backups and prunes expired OAuth tokens. Staff, volunteers and AI assistants all reach the same container over HTTPS. make db_update copies the production database to a developer machine.</desc>
+      <defs>
+        <marker id="ia" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrow"></path></marker>
+      </defs>
+
+      <!-- Server frame first, so the boxes inside sit on top of it -->
+      <g class="ent frame" data-id="server" tabindex="0" role="button" aria-label="Server"><rect x="250" y="160" width="700" height="470" rx="14"></rect>
+        <text class="t" x="270" y="190">Server (VPS)</text><text class="s" x="270" y="210">Debian · Docker only · ufw 22, 80, 443</text></g>
+
+      <!-- Edges -->
+      <g class="edge" data-a="dev" data-b="github"><path d="M210,55 L248,55" marker-end="url(#ia)"></path><text x="212" y="76">push</text></g>
+      <g class="edge" data-a="github" data-b="actions"><path d="M450,55 L488,55" marker-end="url(#ia)"></path></g>
+      <g class="edge" data-a="actions" data-b="ghcr"><path d="M690,55 L728,55" marker-end="url(#ia)"></path><text x="692" y="76">main</text></g>
+      <g class="edge" data-a="ghcr" data-b="php"><path d="M800,120 L800,222 L600,222 L600,238" marker-end="url(#ia)"></path><text x="612" y="216">deploy.sh: pull + up</text></g>
+      <g class="edge" data-a="staff" data-b="php"><path d="M210,262 L278,262" marker-end="url(#ia)"></path></g>
+      <g class="edge" data-a="volunteer" data-b="php"><path d="M210,332 L278,332" marker-end="url(#ia)"></path></g>
+      <g class="edge" data-a="ai" data-b="php"><path d="M210,402 L278,402" marker-end="url(#ia)"></path></g>
+      <g class="edge" data-a="php" data-b="dbdata"><path d="M341,420 L341,448" marker-end="url(#ia)"></path></g>
+      <g class="edge" data-a="php" data-b="logdata"><path d="M469,420 L469,448" marker-end="url(#ia)"></path></g>
+      <g class="edge" data-a="php" data-b="caddydata"><path d="M599,420 L599,448" marker-end="url(#ia)"></path></g>
+      <g class="edge" data-a="cron" data-b="php"><path d="M700,300 L662,300" marker-end="url(#ia)"></path><text x="664" y="292">exec</text></g>
+      <g class="edge" data-a="cron" data-b="backups"><path d="M810,350 L810,448" marker-end="url(#ia)"></path><text x="818" y="404">nightly</text></g>
+      <g class="edge" data-a="checkout" data-b="php"><path d="M660,585 L682,585 L682,400 L664,400" marker-end="url(#ia)"></path><text x="690" y="590">compose files, secrets</text></g>
+      <g class="edge opt" data-a="server" data-b="dev"><path d="M250,612 L232,612 L232,105 L212,105" marker-end="url(#ia)"></path><text x="16" y="612">make db_update</text><text x="16" y="630">prod copy → local</text></g>
+
+      <!-- Boxes -->
+      <g class="ent" data-id="dev" tabindex="0" role="button" aria-label="Developer machine"><rect x="10" y="20" width="200" height="100" rx="10"></rect>
+        <text class="t" x="26" y="48">Dev machine</text><text class="s" x="26" y="70">docker compose (dev)</text><text class="s" x="26" y="88">no PHP on the host</text><text class="k" x="26" y="110">make up · make test</text></g>
+      <g class="ent" data-id="github" tabindex="0" role="button" aria-label="GitHub repository"><rect x="250" y="20" width="200" height="100" rx="10"></rect>
+        <text class="t" x="266" y="48">GitHub repository</text><text class="s" x="266" y="70">public: no secrets,</text><text class="s" x="266" y="88">no personal data</text><text class="k" x="266" y="110">main = deployable</text></g>
+      <g class="ent" data-id="actions" tabindex="0" role="button" aria-label="GitHub Actions"><rect x="490" y="20" width="200" height="100" rx="10"></rect>
+        <text class="t" x="506" y="48">GitHub Actions</text><text class="s" x="506" y="70">ci.yml: quality, tests</text><text class="s" x="506" y="88">build-image.yml</text><text class="k" x="506" y="110">bare docker run</text></g>
+      <g class="ent" data-id="ghcr" tabindex="0" role="button" aria-label="Image registry"><rect x="730" y="20" width="200" height="100" rx="10"></rect>
+        <text class="t" x="746" y="48">ghcr.io</text><text class="s" x="746" y="70">app-php-prod</text><text class="s" x="746" y="88">:sha · :latest</text><text class="k" x="746" y="110">public image</text></g>
+      <g class="ent" data-id="staff" tabindex="0" role="button" aria-label="Staff browser"><rect x="10" y="232" width="200" height="60" rx="10"></rect>
+        <text class="t" x="26" y="258">Staff</text><text class="k" x="26" y="280">HTTPS → /admin</text></g>
+      <g class="ent" data-id="volunteer" tabindex="0" role="button" aria-label="Volunteer browser"><rect x="10" y="302" width="200" height="60" rx="10"></rect>
+        <text class="t" x="26" y="328">Volunteers</text><text class="k" x="26" y="350">HTTPS → / (portal)</text></g>
+      <g class="ent" data-id="ai" tabindex="0" role="button" aria-label="Claude or ChatGPT"><rect x="10" y="372" width="200" height="60" rx="10"></rect>
+        <text class="t" x="26" y="398">Claude / ChatGPT</text><text class="k" x="26" y="420">OAuth → /api, /mcp</text></g>
+      <g class="ent core" data-id="php" tabindex="0" role="button" aria-label="php container"><rect x="280" y="240" width="380" height="180" rx="10"></rect>
+        <text class="t" x="298" y="270">php container</text><text class="s" x="298" y="294">FrankenPHP = Caddy + PHP 8.5, worker mode</text><text class="s" x="298" y="314">Symfony app, assets baked into the image</text><text class="s" x="298" y="334">Let's Encrypt TLS, HTTP/2 and HTTP/3</text><text class="s" x="298" y="354">migrations run on every start</text><text class="k" x="298" y="400">healthcheck :2019/metrics · runs as www-data</text></g>
+      <g class="ent" data-id="cron" tabindex="0" role="button" aria-label="Host cron"><rect x="700" y="240" width="220" height="110" rx="10"></rect>
+        <text class="t" x="716" y="268">Host cron</text><text class="s" x="716" y="290">02:15 backup-db.sh</text><text class="s" x="716" y="310">03:15 app:oauth:prune</text><text class="k" x="716" y="336">deploy's crontab, Nairobi</text></g>
+      <g class="ent" data-id="dbdata" tabindex="0" role="button" aria-label="db_data volume"><rect x="280" y="450" width="122" height="80" rx="10"></rect>
+        <text class="t" x="290" y="476">db_data</text><text class="s" x="290" y="496">SQLite file</text><text class="s" x="290" y="512">+ sessions</text></g>
+      <g class="ent" data-id="logdata" tabindex="0" role="button" aria-label="log_data volume"><rect x="409" y="450" width="122" height="80" rx="10"></rect>
+        <text class="t" x="419" y="476">log_data</text><text class="s" x="419" y="496">access.log</text><text class="s" x="419" y="512">not backed up</text></g>
+      <g class="ent" data-id="caddydata" tabindex="0" role="button" aria-label="caddy_data volume"><rect x="538" y="450" width="122" height="80" rx="10"></rect>
+        <text class="t" x="548" y="476">caddy_data</text><text class="s" x="548" y="496">TLS certs</text><text class="s" x="548" y="512">+ caddy_config</text></g>
+      <g class="ent" data-id="backups" tabindex="0" role="button" aria-label="Backups"><rect x="700" y="450" width="220" height="80" rx="10"></rect>
+        <text class="t" x="716" y="476">/opt/mikono/backups</text><text class="s" x="716" y="498">newest 5 .db snapshots</text><text class="k" x="716" y="518">on the same disk (for now)</text></g>
+      <g class="ent minor" data-id="checkout" tabindex="0" role="button" aria-label="/opt/mikono checkout"><rect x="280" y="555" width="380" height="60" rx="10"></rect>
+        <text class="t" x="298" y="580">/opt/mikono</text><text class="s" x="298" y="600">git checkout for compose files + deploy.env, owned by deploy</text></g>
+    </svg>
+  </div>
+  <div class="legend">
+    <span><svg viewBox="0 0 38 12"><line x1="2" y1="6" x2="30" y2="6" stroke="currentColor" stroke-width="1.6"></line><path d="M28,2 L36,6 L28,10z" fill="currentColor"></path></svg>code, requests or files flow this way</span>
+    <span><svg viewBox="0 0 38 12"><line x1="2" y1="6" x2="30" y2="6" stroke="currentColor" stroke-width="1.6" stroke-dasharray="7 5"></line><path d="M28,2 L36,6 L28,10z" fill="currentColor"></path></svg>on demand, by hand</span>
+    <span>Blue: where the application runs · Dashed frame: not in the image</span>
+  </div></div></div>
+
+  <article class="detail" aria-live="polite" hidden></article>
+</section>
+
+<section aria-labelledby="h-env">
+  <div class="prose">
+    <h2 id="h-env">Four environments, one image recipe</h2>
+    <p>All four build from the same <code>Dockerfile</code>, but they are not interchangeable: a command that works in one proves nothing about another.</p>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Environment</th><th>How it runs</th><th>Database</th><th>What differs</th></tr></thead>
+      <tbody>
+        <tr><td>Local dev<span class="adr">ADR 0003, 0044</span></td><td><code>make up</code>: <code>frankenphp_dev</code> target, <code>compose.override.yaml</code> bind-mounts the code, Xdebug available, worker restarts on file change. An optional gitignored <code>compose.local.yaml</code> serves a trusted mkcert certificate: then <code>COMPOSE_FILE</code> must name it.</td><td>Usually a <strong>copy of production</strong> (<code>make db_update</code>), with its passport key in <code>.env.dev.local</code>. <code>make fixtures</code> replaces it with the roster archive.</td><td>On a production copy, never create or reset a login: the file can travel back, and a reset changes a real person's password.</td></tr>
+        <tr><td>CI<span class="adr">ADR 0010</span></td><td>GitHub Actions builds the dev image, then <code>docker run -v "$PWD:/app"</code>, with no compose at all.</td><td>Empty SQLite file, migrated by the entrypoint, then each test rolls back.</td><td>The mount hides everything the image built outside <code>vendor/</code> (<code>var/</code>, <code>assets/vendor/</code>), hence the explicit cache warm-up and Tailwind build steps. Reproduce a CI failure with that bare <code>docker run</code> on a clean clone, not with <code>docker compose exec</code>.</td></tr>
+        <tr><td>UAT<span class="adr">ADR 0017</span></td><td>GandiCloud VPS in Paris, 1 vCPU / 2 GB + 2 GB swap. Production compose files, pulled image.</td><td>Test records only. It is outside Kenya, so it must not hold real volunteers' data.</td><td>To be decommissioned once production is live in Kenya.</td></tr>
+        <tr><td>Production<span class="adr">ADR 0035</span></td><td>A Kenyan VPS, under a contract UCESCO holds, from a provider that commits in writing to the Data Protection Act. Same compose deployment, unchanged.</td><td>The real data. Backed up nightly.</td><td>Provider still being chosen: see the backlog card <code>choose-kenyan-production-host</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-soft" data-arch="c_admin">
+  <div class="prose">
+    <h2 id="h-soft">Software: what happens to a request</h2>
+    <p>A classic server-rendered Symfony application. Every page is HTML from Twig; Turbo makes navigation feel instant and Stimulus adds small behaviours. There is no SPA, no Node build and no client-side state worth the name. The one unusual part is the split into four firewalls, because three kinds of people (and machines) sign in differently.</p>
+  </div>
+
+  <div class="chips" role="group" aria-label="Choose a software layer">
+    <button class="chip" data-pick="caddy" aria-pressed="false">Caddy</button>
+    <button class="chip" data-pick="kernel" aria-pressed="false">Symfony kernel</button>
+    <button class="chip" data-pick="fw_portal" aria-pressed="false">portal firewall</button>
+    <button class="chip" data-pick="fw_main" aria-pressed="false">main firewall</button>
+    <button class="chip" data-pick="fw_api" aria-pressed="false">api firewall</button>
+    <button class="chip" data-pick="fw_oauth" aria-pressed="false">oauth_public</button>
+    <button class="chip" data-pick="c_portal" aria-pressed="false">Portal</button>
+    <button class="chip" data-pick="c_admin" aria-pressed="true">Staff screens</button>
+    <button class="chip" data-pick="c_api" aria-pressed="false">API and MCP</button>
+    <button class="chip" data-pick="c_oauth" aria-pressed="false">OAuth server</button>
+    <button class="chip" data-pick="views" aria-pressed="false">Twig and UX</button>
+    <button class="chip" data-pick="services" aria-pressed="false">Domain services</button>
+    <button class="chip" data-pick="orm" aria-pressed="false">Doctrine and SQLite</button>
+    <button class="chip" data-pick="none" aria-pressed="false">Show all</button>
+  </div>
+
+  <div class="datamap-map"><div class="diagram"><div class="diagram-scroll">
+    <svg viewBox="0 0 960 620" role="img" aria-labelledby="soft-title soft-desc">
+      <title id="soft-title">Mikono software diagram</title>
+      <desc id="soft-desc">A request reaches Caddy, then the Symfony kernel running in a FrankenPHP worker. The kernel picks one of four firewalls by path: portal for the volunteer pages at the root, main for the staff screens under /admin, api for /api and /mcp with an OAuth token, and oauth_public for the token endpoint and discovery documents. Each firewall leads to its controllers: the portal controller, the staff controllers, API Platform with the MCP tools, and the OAuth server. Controllers render Twig views and call domain services, which use Doctrine to read and write the SQLite file.</desc>
+      <defs>
+        <marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrow"></path></marker>
+      </defs>
+
+      <g class="edge" data-a="caddy" data-b="kernel"><path d="M480,90 L480,128" marker-end="url(#sa)"></path><text x="490" y="114">index.php</text></g>
+      <g class="edge" data-a="kernel" data-b="fw_portal"><path d="M400,200 L122,238" marker-end="url(#sa)"></path><text x="190" y="214">anything else</text></g>
+      <g class="edge" data-a="kernel" data-b="fw_main"><path d="M440,200 L362,238" marker-end="url(#sa)"></path><text x="330" y="222">/admin</text></g>
+      <g class="edge" data-a="kernel" data-b="fw_api"><path d="M520,200 L602,238" marker-end="url(#sa)"></path><text x="570" y="222">/api /mcp</text></g>
+      <g class="edge" data-a="kernel" data-b="fw_oauth"><path d="M560,200 L842,238" marker-end="url(#sa)"></path><text x="700" y="214">/token</text></g>
+      <g class="edge" data-a="fw_portal" data-b="c_portal"><path d="M122,340 L122,378" marker-end="url(#sa)"></path></g>
+      <g class="edge" data-a="fw_main" data-b="c_admin"><path d="M362,340 L362,378" marker-end="url(#sa)"></path></g>
+      <g class="edge" data-a="fw_api" data-b="c_api"><path d="M602,340 L602,378" marker-end="url(#sa)"></path></g>
+      <g class="edge" data-a="fw_oauth" data-b="c_oauth"><path d="M842,340 L842,378" marker-end="url(#sa)"></path></g>
+      <g class="edge" data-a="c_portal" data-b="views"><path d="M122,480 L122,518" marker-end="url(#sa)"></path><text x="130" y="504">renders</text></g>
+      <g class="edge" data-a="c_admin" data-b="views"><path d="M300,480 L200,518" marker-end="url(#sa)"></path></g>
+      <g class="edge" data-a="c_portal" data-b="services"><path d="M200,480 L300,518" marker-end="url(#sa)"></path></g>
+      <g class="edge" data-a="c_admin" data-b="services"><path d="M400,480 L400,518" marker-end="url(#sa)"></path><text x="408" y="504">calls</text></g>
+      <g class="edge" data-a="c_api" data-b="services"><path d="M602,480 L602,518" marker-end="url(#sa)"></path></g>
+      <g class="edge" data-a="services" data-b="orm"><path d="M715,565 L728,565" marker-end="url(#sa)"></path></g>
+      <g class="edge" data-a="c_oauth" data-b="orm"><path d="M842,480 L842,518" marker-end="url(#sa)"></path><text x="850" y="504">tokens</text></g>
+
+      <g class="ent" data-id="caddy" tabindex="0" role="button" aria-label="Caddy"><rect x="330" y="20" width="300" height="70" rx="10"></rect>
+        <text class="t" x="346" y="46">Caddy</text><text class="s" x="346" y="66">TLS, compression, files in public/</text><text class="k" x="346" y="82">JSON access log → /usage</text></g>
+      <g class="ent" data-id="kernel" tabindex="0" role="button" aria-label="Symfony kernel"><rect x="330" y="130" width="300" height="70" rx="10"></rect>
+        <text class="t" x="346" y="156">Symfony 8.1 kernel</text><text class="s" x="346" y="176">booted once per worker, reused</text><text class="k" x="346" y="192">timezone Africa/Nairobi</text></g>
+
+      <g class="ent" data-id="fw_portal" tabindex="0" role="button" aria-label="portal firewall"><rect x="10" y="240" width="225" height="100" rx="10"></rect>
+        <text class="t" x="24" y="266">portal firewall</text><text class="s" x="24" y="288">/, /join, /profile…</text><text class="s" x="24" y="306">VolunteerAccount</text><text class="k" x="24" y="328">ROLE_VOLUNTEER</text></g>
+      <g class="ent" data-id="fw_main" tabindex="0" role="button" aria-label="main firewall"><rect x="250" y="240" width="225" height="100" rx="10"></rect>
+        <text class="t" x="264" y="266">main firewall</text><text class="s" x="264" y="288">/admin, /authorize</text><text class="s" x="264" y="306">User, form login</text><text class="k" x="264" y="328">ROLE_USER · ROLE_ADMIN</text></g>
+      <g class="ent" data-id="fw_api" tabindex="0" role="button" aria-label="api firewall"><rect x="490" y="240" width="225" height="100" rx="10"></rect>
+        <text class="t" x="504" y="266">api firewall</text><text class="s" x="504" y="288">/api, /mcp</text><text class="s" x="504" y="306">OAuth bearer token</text><text class="k" x="504" y="328">admins only, read-only</text></g>
+      <g class="ent" data-id="fw_oauth" tabindex="0" role="button" aria-label="oauth_public firewall"><rect x="730" y="240" width="225" height="100" rx="10"></rect>
+        <text class="t" x="744" y="266">oauth_public</text><text class="s" x="744" y="288">/token, /.well-known</text><text class="s" x="744" y="306">no session</text><text class="k" x="744" y="328">public by design</text></g>
+
+      <g class="ent" data-id="c_portal" tabindex="0" role="button" aria-label="Portal controller"><rect x="10" y="380" width="225" height="100" rx="10"></rect>
+        <text class="t" x="24" y="406">PortalController</text><text class="s" x="24" y="428">sign-up, profile steps</text><text class="s" x="24" y="446">PortalStep allowlist</text><text class="k" x="24" y="468">src/Controller/</text></g>
+      <g class="ent core" data-id="c_admin" tabindex="0" role="button" aria-label="Staff controllers"><rect x="250" y="380" width="225" height="100" rx="10"></rect>
+        <text class="t" x="264" y="406">Staff screens</text><text class="s" x="264" y="428">CRUD, reports, exports</text><text class="s" x="264" y="446">one shape per area</text><text class="k" x="264" y="468">src/Controller/Admin/</text></g>
+      <g class="ent" data-id="c_api" tabindex="0" role="button" aria-label="API Platform and MCP"><rect x="490" y="380" width="225" height="100" rx="10"></rect>
+        <text class="t" x="504" y="406">API Platform + MCP</text><text class="s" x="504" y="428">#[Groups] default-deny</text><text class="s" x="504" y="446">MCP tools → /api</text><text class="k" x="504" y="468">every read logged</text></g>
+      <g class="ent" data-id="c_oauth" tabindex="0" role="button" aria-label="OAuth server"><rect x="730" y="380" width="225" height="100" rx="10"></rect>
+        <text class="t" x="744" y="406">OAuth server</text><text class="s" x="744" y="428">consent, code, tokens</text><text class="s" x="744" y="446">seeded public clients</text><text class="k" x="744" y="468">league/oauth2-server</text></g>
+
+      <g class="ent" data-id="views" tabindex="0" role="button" aria-label="Twig and Symfony UX"><rect x="10" y="520" width="225" height="90" rx="10"></rect>
+        <text class="t" x="24" y="546">Twig + Symfony UX</text><text class="s" x="24" y="568">Tailwind, Turbo, Stimulus</text><text class="k" x="24" y="596">AssetMapper, no Node</text></g>
+      <g class="ent" data-id="services" tabindex="0" role="button" aria-label="Domain services"><rect x="250" y="520" width="465" height="90" rx="10"></rect>
+        <text class="t" x="264" y="546">Domain services and write-path checks</text><text class="s" x="264" y="568">Report/ · Usage/ · Export/ · Volunteer/ · Security/</text><text class="k" x="264" y="596">a rule lives on every write path, not in the schema</text></g>
+      <g class="ent" data-id="orm" tabindex="0" role="button" aria-label="Doctrine and SQLite"><rect x="730" y="520" width="225" height="90" rx="10"></rect>
+        <text class="t" x="744" y="546">Doctrine → SQLite</text><text class="s" x="744" y="568">one file in db_data</text><text class="k" x="744" y="596">no foreign keys enforced</text></g>
+    </svg>
+  </div>
+  <div class="legend">
+    <span>Blue: where most changes land · Arrows: the request goes this way</span>
+  </div></div></div>
+
+  <article class="detail" aria-live="polite" hidden></article>
+</section>
+
+<section aria-labelledby="h-stack">
+  <h2 id="h-stack">The stack at a glance</h2>
+  <div class="stack">
+    <div><b>Runtime</b><span>PHP 8.5 on FrankenPHP 1 (Caddy), worker mode</span></div>
+    <div><b>Framework</b><span>Symfony 8.1, Doctrine ORM 3, Doctrine Migrations</span></div>
+    <div><b>Database</b><span>SQLite, one file, no server</span></div>
+    <div><b>Front end</b><span>Twig, TwigComponents, Tailwind CSS v4, Turbo, Stimulus, AssetMapper</span></div>
+    <div><b>API</b><span>API Platform (read-only), symfony/mcp-bundle, league/oauth2-server-bundle</span></div>
+    <div><b>Libraries</b><span>OpenSpout (CSV/xlsx), KnpPaginator, RateLimiter, sodium (passport numbers)</span></div>
+    <div><b>Charts</b><span>HTML and CSS from Twig components; Chart.js and jsvectormap in two places only</span></div>
+    <div><b>Tests</b><span>PHPUnit 13, Foundry 2, DAMA rollback, Panther (E2E, screenshots), Infection</span></div>
+    <div><b>Static checks</b><span>PHPStan max with baseline, phpat, PHP-CS-Fixer, Rector (dry-run), composer audit</span></div>
+    <div><b>Delivery</b><span>GitHub Actions, GHCR, docker compose, a Makefile as the entry point</span></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-secrets">
+  <div class="prose">
+    <h2 id="h-secrets">Secrets and runtime settings</h2>
+    <p>The image and the repository are both public, so every secret is a runtime environment variable, set in <code>deploy.env</code> on the server and never passed as a build argument. Compose refuses to start production when one is missing.</p>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Variable</th><th>What it does</th><th>If it is lost</th></tr></thead>
+      <tbody>
+        <tr><td><code>APP_SECRET</code></td><td>Symfony's signing secret: CSRF tokens and other signed values.</td><td class="minus">Forms already open fail their CSRF check once. Generate a new one.</td></tr>
+        <tr><td><code>PASSPORT_ENCRYPTION_KEY</code><span class="adr">ADR 0033</span></td><td>Encrypts passport numbers at rest (sodium).</td><td class="minus"><strong>Every stored passport number is gone for good.</strong> Keep a copy outside the server, apart from the backups.</td></tr>
+        <tr><td><code>OAUTH_PRIVATE_KEY</code>, <code>OAUTH_PUBLIC_KEY</code>, <code>OAUTH_ENCRYPTION_KEY</code><span class="adr">ADR 0050</span></td><td>Sign and encrypt the tokens Claude and ChatGPT use. Locally: <code>make oauth_keys</code>.</td><td class="minus">Every AI connection is signed out and must reconnect. Nothing else.</td></tr>
+        <tr><td><code>PORTAL_CONTACT_NAME</code>, <code>_WHATSAPP</code>, <code>_EMAIL</code></td><td>The Volunteer Manager's contact details shown on the portal.</td><td>The portal shows a generic name. Never commit real values.</td></tr>
+        <tr><td><code>SERVER_NAME</code>, <code>DEFAULT_URI</code></td><td>The hostname Caddy gets a certificate for; the base URL console commands and OAuth discovery build links from.</td><td>A mismatch with the URL entered in Claude stops AI sign-in.</td></tr>
+        <tr><td><code>IMAGE_TAG</code>, <code>IMAGES_PREFIX</code></td><td>Which image the server pulls (<code>latest</code> or a commit SHA).</td><td>Set to the previous SHA to roll back.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-release">
+  <div class="prose">
+    <h2 id="h-release">Releasing, and going back</h2>
+    <p>Production follows <code>main</code>. The full runbook is <code>docs/project/deployment-plan.md</code>; this is the short form.</p>
+  </div>
+  <ol class="steps">
+    <li><strong>Push to <code>main</code>.</strong> <code>ci.yml</code> runs the quality checks and the tests; <code>build-image.yml</code> builds and publishes the image (a minute or so).</li>
+    <li><strong>Wait for the image.</strong> Deploying before it is published silently redeploys the previous one.<pre>gh run list --workflow=build-image.yml --limit 1   # must show ✓</pre></li>
+    <li><strong>Deploy as <code>deploy</code>, never <code>debian</code>.</strong> The script refuses any other user, backs up the database first, pulls the compose files and the image, and waits for the healthcheck.<pre>make deploy   # = ssh deploy@&lt;server&gt; 'cd /opt/mikono &amp;&amp; ./scripts/deploy.sh'</pre></li>
+    <li><strong>If it fails:</strong> set <code>IMAGE_TAG</code> in <code>deploy.env</code> to the previous SHA and run it again. <strong>If the failed release ran a migration, restore the backup it just took first</strong>: rolling the image back does not undo a migration, and the script deliberately does not roll back on its own.</li>
+  </ol>
+</section>
+
+<section aria-labelledby="h-diag">
+  <div class="prose">
+    <h2 id="h-diag">When something looks wrong</h2>
+  </div>
+  <div class="rules">
+    <div class="rule"><h3>Which pages fail, and who is affected</h3><p class="so"><a href="/admin/usage">Admin → Usage</a> reads Caddy's access log: requests and errors per screen, sign-in attempts (90 days), every API and MCP read. No external analytics exists, by decision (ADR 0021).</p></div>
+    <div class="rule"><h3>Why it failed</h3><p class="so">Production errors are JSON lines on stderr: <code>docker compose … logs --tail=200 php</code> as <code>deploy</code>. Monolog buffers and writes only when an error occurs, so the lines before it come too. An in-app error screen is proposed (ADR 0031), not built.</p></div>
+    <div class="rule"><h3>"database disk image is malformed"</h3><p class="so">In dev after a reseed: workers hold the old file, <code>docker compose restart php</code>. In production, never assume that: back up, run <code>PRAGMA integrity_check</code>, and treat it as real corruption until shown otherwise.</p></div>
+    <div class="rule"><h3>The container restarts in a loop</h3><p class="so">Usually the entrypoint's migration failing. Read the logs. If the schema is already right but the migrations table is not, <code>doctrine:schema:validate</code> then <code>doctrine:migrations:version --add --all</code>.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-traps">
+  <div class="prose">
+    <h2 id="h-traps">Traps every maintainer meets</h2>
+    <p>Each one has cost an afternoon at least once. The green ones can lose data or leak it.</p>
+  </div>
+  <div class="rules">
+    <div class="rule key"><h3>Production needs both compose files</h3><p class="so">A bare <code>docker compose up -d</code> also loads <code>compose.override.yaml</code> and runs production in dev mode, with Xdebug and a bind mount, and it appears to work. Use <code>scripts/deploy.sh</code> or <code>-f compose.yaml -f compose.prod.yaml</code>.</p></div>
+    <div class="rule key"><h3>The local database is real data</h3><p class="so">It is normally a production copy. Never create or reset a login on it, never commit it, never paste its content anywhere. The repository is public: no secrets, names or exports in commits.</p></div>
+    <div class="rule key"><h3>Backups stay on the server, for now</h3><p class="so">Nightly snapshots sit on the same disk as the database. Losing the server loses both. Off-site encrypted backups are an open card (<code>off-site-encrypted-backups</code>).</p></div>
+    <div class="rule key"><h3>Exposure through the API is opt-in</h3><p class="so">A field reaches Claude or ChatGPT only with its resource's own <code>#[Groups]</code>. A shared group embeds whole related records. <code>ApiResourceTest</code> checks names, not intent.</p></div>
+    <div class="rule key"><h3>Two firewalls, two kinds of user</h3><p class="so">Staff controllers go in <code>src/Controller/Admin/</code> (prefixed <code>/admin</code>); left elsewhere, they land under the volunteers' firewall. Never put <code>ROLE_VOLUNTEER</code> under <code>ROLE_USER</code>. Draw staff UI on <code>is_granted('ROLE_USER')</code>, not <code>app.user</code>.</p></div>
+    <div class="rule"><h3>Rules live in code, not in the schema</h3><p class="so">SQLite runs here without foreign keys, and business checks (branch loop, program dates, same-day warning, authorship stamping) sit in controllers and services. A new write path must call the same checks and <code>touch()</code>.</p></div>
+    <div class="rule"><h3>Never reset the test schema with <code>schema</code></h3><p class="so">Foundry's <code>reset.mode</code> stays <code>migrate</code>. <code>schema</code> drops the migrations table and the container restart-loops replaying migration 1.</p></div>
+    <div class="rule"><h3>Tailwind is built, not watched</h3><p class="so">Run <code>tailwind:build</code> after a style change. In the image it must run before <code>asset-map:compile</code>, or the build fails. A fresh checkout gets its first build from the entrypoint.</p></div>
+    <div class="rule"><h3>Workers keep things in memory</h3><p class="so">FrankenPHP reuses the booted app between requests. Dev turns <code>opcache.enable_file_override</code> off so edits show up; a reseed can leave stale database handles. No static state that belongs to one request.</p></div>
+    <div class="rule"><h3>Prune OAuth tokens with the app's command</h3><p class="so"><code>app:oauth:prune</code>, never the bundle's <code>clear-expired-tokens</code>, which cuts refresh tokens from their user and blinds Disconnect.</p></div>
+    <div class="rule"><h3>Dates are calendar days in Nairobi</h3><p class="so"><code>date.timezone</code> is <code>Africa/Nairobi</code> in the image and the host clock is set to match, so cron times read as Kenyan times. No hours stored on activities.</p></div>
+    <div class="rule"><h3>Malformed query input is a 4xx</h3><p class="so">Validate parameters against an allowlist before DQL; never read <code>app.request.query</code> in Twig (it 500s). A link that re-renders the same page carries <code>data-turbo-action="replace"</code>.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-gate">
+  <div class="prose">
+    <h2 id="h-gate">What stops a bad change</h2>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Check</th><th>Where it runs</th><th>What it catches</th></tr></thead>
+      <tbody>
+        <tr><td><code>composer quality</code></td><td>pre-commit hook (<code>git config core.hooksPath .githooks</code>) and CI</td><td>Code style, PHPStan at level max (shrink the baseline, never hide errors in it), architecture rules (phpat), known-vulnerable packages.</td></tr>
+        <tr><td><code>make test</code></td><td>locally and CI</td><td>Functional and integration tests. <code>RouteSmokeTest</code> opens every GET route as an admin and refuses staff routes outside <code>/admin</code>; <code>DataMapCoverageTest</code> fails when the data model changes without the Data map.</td></tr>
+        <tr><td>Production image build</td><td>CI, on every pull request</td><td>A Dockerfile that would only fail at deploy time.</td></tr>
+        <tr><td>E2E, Infection, gremlins</td><td>by hand</td><td>Real-browser flows (Panther), weak tests (mutation testing), crashes under random clicking. Gremlins click Delete: local only, then reseed.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-open">
+  <h2 id="h-open">Open infrastructure items</h2>
+  <p class="backstage">In <code>docs/project/backlog/</code>: <code>choose-kenyan-production-host</code>, <code>production-hostname-dns</code>, <code>off-site-encrypted-backups</code>, <code>decommission-uat-on-gandi</code>, <code>sqlite-wal-journal-mode</code>, <code>volunteer-password-reset-and-email</code> (no mail is sent by the app today). <code>docs/project/next-steps.md</code> has their order.</p>
+</section>
+
+<footer>State of the architecture as of 7 December 2026. Written by hand: an infrastructure, firewall or deployment change updates this page in the same change.</footer>
+
+<script>
+{ // a block, so Turbo re-running this script on a revisit doesn't redeclare the consts
+const D = {
+  dev:{name:"Developer machine",tag:"where changes start",what:"Docker and nothing else: PHP, Composer and Node never run on the host. The dev container mounts the checkout, so an edit shows on the next request.",where:["compose.yaml + compose.override.yaml (dev target, bind mount, Xdebug off by default)","compose.local.yaml, gitignored, for a trusted mkcert certificate","Makefile: make up, test, quality, fixtures, db_update, deploy"],traps:["With compose.local.yaml present, export COMPOSE_FILE to include it, or the container is recreated without it.","A cold first start takes over three minutes (Tailwind's binary download): the dev healthcheck allows five.","Its database is usually a production copy: never reset a login on it."],adr:"0003, 0044, 0045"},
+  github:{name:"GitHub repository",tag:"public",what:"The source, the ADRs, the backlog and the compose files the server pulls. Anyone can read it.",where:[".githooks/pre-commit runs composer quality","docs/adr/, docs/project/, CLAUDE.md"],traps:["No secrets, no real names, no exports: the WhatsApp dumps are gitignored for that reason.","main is what production runs next: merge only what can ship."],adr:"0001, 0012"},
+  actions:{name:"GitHub Actions",tag:"CI",what:"Two workflows. ci.yml builds the dev image and runs composer quality and the test suite, and checks that the production image still builds. build-image.yml, on main and tags, builds the production image and pushes it to GHCR.",where:[".github/workflows/ci.yml",".github/workflows/build-image.yml"],traps:["CI uses a bare docker run with the checkout mounted over /app: var/ and assets/vendor/ start empty. It is not the compose environment.","No build arguments, ever: the image is public."],adr:"0010"},
+  ghcr:{name:"GitHub Container Registry",tag:"the image",what:"ghcr.io/<owner>/app-php-prod, tagged with the short commit SHA and latest. A slim Debian image holding FrankenPHP, PHP, the extensions, vendor/, compiled assets and the built Tailwind CSS.",where:["Dockerfile, target frankenphp_prod","compose.prod.yaml: IMAGES_PREFIX and IMAGE_TAG"],traps:["Public: anything baked in at build time is readable by anyone.","Pin IMAGE_TAG to a SHA to roll back."],adr:"0010"},
+  server:{name:"Server",tag:"one small VPS",what:"A Debian VPS with Docker, ufw (22, 80, 443 tcp, 443 udp) and a 2 GB swap file. Key-only SSH. Two logins: debian for host administration (apt, cron, sudo), deploy for everything in /opt/mikono.",where:["docs/project/deployment-plan.md §3 (bootstrap)","docs/project/hosting-plan.md (sizing, ports, location)"],traps:["Deploy as deploy, never debian: git refuses the pull and the backup would be skipped.","Port 80 must stay open for Let's Encrypt.","Without swap, composer or console commands get killed on a 1-2 GB box.","Production must sit in Kenya with a provider that commits to the Data Protection Act."],adr:"0017, 0035"},
+  php:{name:"php container",tag:"the whole application",what:"FrankenPHP: Caddy and PHP in one process. Caddy terminates TLS, compresses, serves public/ and hands everything else to a PHP worker that keeps Symfony booted between requests. On start the entrypoint waits for the database and runs migrations all-or-nothing.",where:["Dockerfile, frankenphp/Caddyfile, frankenphp/docker-entrypoint.sh","frankenphp/conf.d/*.ini (10-app.ini sets date.timezone, copied into the image)","compose.yaml: volumes, ports, CADDY_SERVER_LOG_OPTIONS"],traps:["A Caddyfile or ini change needs a new image; an env var in compose.yaml ships with git pull.","Worker mode: no request state in static properties.","Healthcheck is Caddy's metrics endpoint on :2019."],adr:"0003, 0024"},
+  cron:{name:"Host cron",tag:"the only scheduler",what:"deploy's crontab, in Nairobi time: 02:15 backup-db.sh, 03:15 app:oauth:prune. There is no Messenger worker and no Symfony Scheduler.",where:["docs/project/deployment-plan.md §4 and §7 (idempotent install lines)"],traps:["Minimal cloud images ship without cron: install it.","Set the host timezone to Africa/Nairobi, or 02:15 means UTC.","Create /opt/mikono/backups before the first run: cron opens the log redirect first."],adr:"0028, 0034, 0050"},
+  dbdata:{name:"db_data volume",tag:"everything that matters",what:"var/data: the SQLite database file and the PHP session files. Survives down, up, rebuild and redeploy.",where:["compose.yaml (volume), DATABASE_URL","config/packages/framework.yaml (session save_path)"],traps:["This is what backup-db.sh snapshots and what a restore replaces.","Photos are inside the database, so the file grows about 100 KB per photo."],adr:"0003, 0020, 0032"},
+  logdata:{name:"log_data volume",tag:"usage history",what:"var/log: Caddy's JSON access log, rolled at 10 MB, three files kept. /usage reads it directly.",where:["compose.yaml: CADDY_SERVER_LOG_OPTIONS"],traps:["Not backed up on purpose: losing it loses usage history, not data.","A missing log must stay an empty report, never an error."],adr:"0021"},
+  caddydata:{name:"caddy_data and caddy_config",tag:"certificates",what:"Caddy's Let's Encrypt account, certificates and autosaved config.",where:["compose.yaml (volumes)"],traps:["Deleting them forces new certificates, and Let's Encrypt rate-limits repeated issuance."],adr:"0003"},
+  backups:{name:"Backups",tag:"/opt/mikono/backups",what:"Hot snapshots taken with VACUUM INTO inside the container, checked with PRAGMA integrity_check, copied to the host. The newest five are kept. deploy.sh takes one before every release.",where:["scripts/backup-db.sh (make backup)","deployment-plan.md §7 (restore drill)"],traps:["Same disk as the database: losing the server loses both until off-site backups exist.","The passport key is not in the backup: without it, restored passport numbers are unreadable."],adr:"0033"},
+  checkout:{name:"/opt/mikono",tag:"compose files and secrets",what:"A git checkout used only for compose.yaml, compose.prod.yaml and scripts/, plus deploy.env, which holds the runtime secrets. The application code itself arrives in the image.",where:["deploy.env (not in git)","scripts/deploy.sh"],traps:["Owned by deploy.","Always pass --env-file deploy.env and both compose files; the deploy script does."],adr:"0010"},
+  staff:{name:"Staff",tag:"UCESCO users",what:"The Volunteer Manager and admins, signing in with email and password on /admin/login. Sessions in files on db_data.",where:["config/packages/security.yaml, main firewall"],traps:["Logins are throttled to 5 per 15 minutes (not in tests, by design).","Every attempt is recorded for 90 days."],adr:"0028, 0053"},
+  volunteer:{name:"Volunteers",tag:"the public portal",what:"Anyone can sign up at /join and keep their own profile up to date. Their account is separate from staff users.",where:["config/packages/security.yaml, portal firewall"],traps:["The portal is open wherever the app runs: no feature flag.","No password reset by email yet: the app sends no mail."],adr:"0052, 0053"},
+  ai:{name:"Claude and ChatGPT",tag:"AI assistants",what:"An admin connects an assistant from Admin → Connect an AI Agent. It then reads the data through OAuth, read-only, as that admin.",where:["src/Api, src/Mcp, migrations seeding one public OAuth client per vendor"],traps:["The server must be reachable over public HTTPS from the vendor.","Personal data leaves Kenya when an assistant reads it; passport numbers never do.","A new vendor needs an ADR and its own client."],adr:"0050, 0051"},
+
+  caddy:{name:"Caddy",tag:"the web server",what:"Built into FrankenPHP. Serves existing files from public/ (compiled assets, brand images), rewrites everything else to index.php, writes a JSON access log.",where:["frankenphp/Caddyfile","compose.yaml env: SERVER_NAME, CADDY_SERVER_LOG_OPTIONS, CADDY_SERVER_EXTRA_DIRECTIVES"],traps:["Caddy logs full URLs, query strings included, so access.log can hold search terms that are names: it stays admin-only and out of the backups.","Prefetch requests are skipped when /usage counts screens."],adr:"0021"},
+  kernel:{name:"Symfony kernel",tag:"booted once per worker",what:"Symfony 8.1 in FrankenPHP's worker mode. Routes come from attributes; config/routes.yaml prefixes src/Controller/Admin/ with /admin.",where:["config/routes.yaml, config/packages/*","public/index.php"],traps:["allow-contrib is false: contrib recipes are wired by hand.","Dates are calendar days in Africa/Nairobi."],adr:"0003, 0024, 0053"},
+  fw_portal:{name:"portal firewall",tag:"volunteers",what:"The catch-all firewall for every path not claimed by another. Its own user provider (VolunteerAccount) and role (ROLE_VOLUNTEER), its own session context.",where:["config/packages/security.yaml","src/Portal/PortalStep.php (which fields a volunteer may edit)"],traps:["A new root page is volunteer-only unless added to the public access rule.","Route names start with portal_, never volunteer_.","UCESCO's own fields never go in PortalSectionFormType."],adr:"0052, 0053"},
+  fw_main:{name:"main firewall",tag:"staff",what:"/admin and /authorize. Form login against User, throttled; ROLE_USER for everything, ROLE_ADMIN for Users, Usage, AI connections, the maps and the database export.",where:["config/packages/security.yaml","src/Security/UserChecker.php, LoginAttemptRecorder.php"],traps:["Old staff URLs without /admin are not redirected: they 404.","/authorize sits here so the OAuth consent uses the staff session."],adr:"0028, 0053"},
+  fw_api:{name:"api firewall",tag:"machines",what:"/api and /mcp, stateless, authenticated by an OAuth bearer token issued to an admin.",where:["config/packages/security.yaml","src/Security/ApiAccessRecorder.php (one api_access row per read, path only)"],traps:["Deactivating the admin or removing ROLE_ADMIN cuts access on the next call."],adr:"0050"},
+  fw_oauth:{name:"oauth_public firewall",tag:"OAuth plumbing",what:"/token and /.well-known/*: the token exchange and discovery documents. Public by design.",where:["config/packages/security.yaml","src/Controller/OAuthDiscoveryController.php, src/Security/OAuthIssuerListener.php"],traps:["The consent form keeps data-turbo=\"false\": Turbo cannot follow the redirect back to the vendor."],adr:"0050, 0051"},
+  c_portal:{name:"PortalController",tag:"the volunteer side",what:"Sign-up, sign-in, the profile section pages, password change, privacy notice. Section fields come from the PortalStep allowlist.",where:["src/Controller/PortalController.php, templates/portal/"],traps:["Passport numbers and photos are written only through VolunteerProfileWriter.","A volunteer may declare their first stay only; it stays unconfirmed until staff save it."],adr:"0052"},
+  c_admin:{name:"Staff screens",tag:"most of the code",what:"One controller, form and template folder per area, all with the same index / new / edit / delete shape, plus reports, /matches, /usage, exports and the maps.",where:["src/Controller/Admin/, src/Form/, templates/<area>/","src/Twig/Components/DataTable.php, templates/form/tailwind_theme.html.twig","src/Pagination/ListPaginator.php (page, sort, direction)"],traps:["Every list exports: COLUMNS, listQueryBuilder() shared by index and export, cells(), an export route.","Delete is guarded server-side by countReferencingActivities(), whatever the button shows.","A new edit path calls touch() or the change is not attributed."],adr:"0009, 0011, 0029, 0043"},
+  c_api:{name:"API Platform and MCP",tag:"read-only, admins only",what:"API Platform exposes entities under /api, field by field through serializer groups. The MCP tools in src/Mcp are sub-requests into /api, so there is one place to check what is exposed. Reports go through ApiController.",where:["src/Api/, src/Mcp/MikonoTools.php, src/Controller/ApiController.php","/admin/connect-ai/readable is generated from the groups"],traps:["A new resource gets its own group, never a shared one.","A new report goes in ApiController::report(), REPORT_PARAMETERS, MikonoTools::REPORT_SCREENS and ApiResourceTest's list.","Malformed parameters are refused, not degraded."],adr:"0023, 0050"},
+  c_oauth:{name:"OAuth server",tag:"league/oauth2-server",what:"Authorization code flow with PKCE for Claude and ChatGPT. One public client per vendor, seeded by migration, no secret. Admins connect and disconnect alone.",where:["config/packages/league_oauth2_server.yaml","src/Security/OAuth*Listener.php, src/Command (app:oauth:prune)"],traps:["oauth2_* tables are left out of the database export by prefix.","Never schedule the bundle's clear-expired-tokens."],adr:"0050, 0051"},
+  views:{name:"Twig and Symfony UX",tag:"server-rendered HTML",what:"Twig templates, a few TwigComponents (DataTable, charts, ExportMenu, ManageLink), Tailwind v4, Turbo Drive for navigation and small Stimulus controllers. JavaScript comes through AssetMapper and an import map: there is no npm build.",where:["templates/, assets/controllers/, assets/styles/app.css, importmap.php"],traps:["Charts are HTML and CSS, not a library, except the origins map and the stay pies.","LiveComponent is installed but unused.","Read flashes through the layout's flashes variable."],adr:"0006, 0040, 0048"},
+  services:{name:"Domain services",tag:"where the rules live",what:"Report/ computes every report and the home rosters; Usage/ reads the access log; Export/ writes CSV, xlsx and the database zip; Volunteer/ writes profile data; Security/ stamps authors and encrypts passport numbers. Business checks run in controllers and these services on each write path.",where:["src/Report/, src/Usage/, src/Export/, src/Volunteer/, src/Security/"],traps:["A rule in DQL and in PHP (status ranking) must change together.","The database export takes every table: a new secret column goes on its drop list."],adr:"0026, 0027, 0030, 0039"},
+  orm:{name:"Doctrine and SQLite",tag:"one file",what:"Doctrine ORM 3 over SQLite. Schema changes are migrations, replayed by the entrypoint on every start, all-or-nothing.",where:["src/Entity/, src/Repository/, migrations/","config/packages/doctrine.yaml, zenstruck_foundry.yaml (reset.mode: migrate)"],traps:["SQLite runs without foreign keys here: cascades are the ORM's job.","Review every generated migration before running it.","Reference lists (branches, skills, sources, OAuth clients) are seeded by migrations, not fixtures."],adr:"0003, 0025, 0036"}
+};
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const li=a=>`<ul>${a.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
+document.querySelectorAll('[data-arch]').forEach(root=>{
+  const svg=root.querySelector('svg'), detail=root.querySelector('.detail');
+  const pick=id=>{
+    root.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.pick===id)));
+    svg.querySelectorAll('.on,.sel').forEach(e=>e.classList.remove('on','sel'));
+    if(!D[id]){svg.classList.remove('focusing');detail.hidden=true;return;}
+    svg.classList.add('focusing');
+    svg.querySelector(`.ent[data-id="${id}"]`).classList.add('on','sel');
+    svg.querySelectorAll('.edge').forEach(e=>{
+      if(e.dataset.a===id||e.dataset.b===id){e.classList.add('on');
+        [e.dataset.a,e.dataset.b].forEach(n=>svg.querySelector(`.ent[data-id="${n}"]`).classList.add('on'));}
+    });
+    const d=D[id]; detail.hidden=false;
+    detail.innerHTML=`<header><span class="eyebrow">${esc(d.tag)}</span><h3 style="font-size:1.5rem">${esc(d.name)}</h3></header>
+    <dl><div><dt>What it is</dt><dd>${esc(d.what)}</dd></div><div><dt>Where it is configured</dt><dd>${li(d.where)}</dd></div></dl>
+    <dl><div><dt>Watch out</dt><dd>${li(d.traps)}</dd></div><div><dt>Decisions</dt><dd>ADR ${esc(d.adr)}</dd></div></dl>`;
+  };
+  root.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>pick(c.dataset.pick)));
+  svg.querySelectorAll('.ent').forEach(g=>{
+    g.addEventListener('click',()=>pick(g.dataset.id));
+    g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(g.dataset.id);}});
+  });
+  pick(root.dataset.arch);
+});
+}
+</script>
+{% endverbatim %}
+</div>
+{% endblock %}

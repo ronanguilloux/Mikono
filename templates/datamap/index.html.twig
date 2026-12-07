@@ -4,74 +4,7 @@
 
 {% block stylesheets %}
 {{ include('datamap/_map_styles.html.twig') }}
-{% verbatim %}
-<style>
-.datamap{
-  color:var(--ink);font-size:17px;line-height:1.6;
-  max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:56px;
-}
-.datamap *{box-sizing:border-box}
-.datamap h1,.datamap h2,.datamap h3{line-height:1.15;text-wrap:balance;margin:0}
-.datamap h1{font-size:clamp(2rem,5vw,3rem);font-weight:700;letter-spacing:-.01em}
-.datamap h2{font-size:clamp(1.45rem,3vw,1.9rem);font-weight:700}
-.datamap h3{font-size:1.15rem;font-weight:700}
-.datamap p{margin:0}
-.datamap .prose{max-width:66ch;display:flex;flex-direction:column;gap:14px}
-.datamap p.prose{display:block}
-.datamap .eyebrow{font-weight:600;font-size:.78rem;line-height:1;text-transform:uppercase;letter-spacing:.12em;color:var(--brand-ink)}
-.datamap .lede{font-size:1.15rem;color:var(--muted)}
-.datamap code,.datamap .tbl{font-family:var(--mono);font-size:.82em;color:var(--muted)}
-.datamap header{display:flex;flex-direction:column;gap:14px}
-.datamap section{display:flex;flex-direction:column;gap:22px}
-
-
-.datamap .detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 32px;padding:22px;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-top:16px}
-.datamap .detail header{grid-column:1/-1;gap:4px}
-.datamap .detail dl{margin:0;display:flex;flex-direction:column;gap:12px}
-.datamap .detail dt{font-weight:700;font-size:.78rem;line-height:1.2;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-.datamap .detail dd{margin:4px 0 0}
-.datamap .detail ul{margin:4px 0 0;padding-left:1.1em;list-style:disc}
-@media (max-width:720px){.datamap .detail{grid-template-columns:1fr}}
-
-.datamap .chips{display:flex;flex-wrap:wrap;gap:8px}
-.datamap .chip{font-weight:600;font-size:.85rem;line-height:1;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
-.datamap .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--paper)}
-.datamap .chip:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
-
-.datamap .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
-.datamap .rule{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:8px}
-.datamap .rule .so{font-size:.93rem;color:var(--muted)}
-.datamap .rule.key{border-color:var(--loop);background:var(--green-soft)}
-.datamap .rule.key .so{color:var(--ink)}
-
-.datamap .tablewrap{overflow-x:auto;background:var(--paper);border:1px solid var(--line);border-radius:12px}
-.datamap table{border-collapse:collapse;width:100%;min-width:760px;font-size:.95rem}
-.datamap th,.datamap td{text-align:left;vertical-align:top;padding:14px 16px;border-bottom:1px solid var(--line)}
-.datamap tr:last-child td{border-bottom:0}
-.datamap th{font-weight:700;font-size:.78rem;line-height:1.2;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);background:var(--ground)}
-.datamap td:first-child{font-weight:700;width:22%}
-.datamap .plus{color:var(--green)} .datamap .minus{color:var(--warn)}
-.datamap .rev{display:inline-block;font-weight:700;font-size:.75rem;line-height:1;padding:5px 9px;border-radius:999px;white-space:nowrap}
-.datamap .rev.easy{background:var(--green-soft);color:var(--green)}
-.datamap .rev.mid{background:var(--warn-soft);color:var(--warn)}
-.datamap .adr{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:400;margin-top:4px}
-
-.datamap .questions{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
-.datamap .q{border-top:3px solid var(--brand);padding-top:14px;display:flex;flex-direction:column;gap:8px}
-.datamap .q .eg{font-size:.9rem;color:var(--muted)}
-
-.datamap .open{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-.datamap .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px}
-.datamap .status{align-self:flex-start;font-weight:700;font-size:.75rem;line-height:1;padding:5px 9px;border-radius:999px;background:var(--warn-soft);color:var(--warn)}
-.datamap .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.datamap .opt{border:1px solid var(--line);border-radius:8px;padding:12px;font-size:.92rem;display:flex;flex-direction:column;gap:6px}
-@media (max-width:480px){.datamap .opts{grid-template-columns:1fr}}
-
-.datamap .backstage{font-size:.95rem;color:var(--muted);border-left:3px solid var(--line);padding-left:16px;max-width:70ch}
-.datamap footer{font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
-.datamap [hidden]{display:none!important}
-</style>
-{% endverbatim %}
+{{ include('datamap/_page_styles.html.twig') }}
 {% endblock %}
 
 {% block body %}
@@ -82,6 +15,7 @@
   <span class="eyebrow">Mikono · Volunteer Manager UCESCO</span>
   <h1>What the application keeps, and how it all fits together</h1>
   <p class="lede prose">Each box below is a <strong>list</strong> that the application keeps (it's called a “table”). Each arrow says that one record <strong>points to</strong> another. No need to read code: this map is for discussing what a change would break or make possible, before making it.</p>
+  <p class="aside">For developers: how the application is built, hosted and deployed is on <a href="/admin/datamap/architecture">Architecture</a>.</p>
 </header>
 
 <section aria-labelledby="h-carte">

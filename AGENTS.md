@@ -168,6 +168,9 @@ implements it.
   you update its text and run `make data_map_snapshot`. Don't run that without
   reading the page: it's the review step. A new entity also needs a box in
   `templates/datamap/_map.html.twig`, shared by both pages.
+  `/datamap/architecture` (infrastructure, firewalls, deploy, traps) is also
+  hand-written, with no test guarding it: an infrastructure, firewall or
+  deployment change updates its text in the same change.
 - **Personal data** follows
   [ADR 0034](docs/adr/0034-comply-with-kenyas-data-protection-act-2019.md)
   (Kenya's Data Protection Act 2019). UCESCO top management directed on
